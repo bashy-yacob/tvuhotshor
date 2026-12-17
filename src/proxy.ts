@@ -6,6 +6,9 @@ import { COOKIE } from "@/lib/auth/cookies";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === "/admin/login" || request.cookies.has(COOKIE.session)) return NextResponse.next();
+  // A server action expects a reply in its own format, not a login page: let it reach
+  // requireAdmin(), which refuses it and sends the browser to the login the right way.
+  if (request.method === "POST" && request.headers.has("next-action")) return NextResponse.next();
   return NextResponse.redirect(new URL("/admin/login", request.url));
 }
 

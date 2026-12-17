@@ -7,6 +7,7 @@ export const COOKIE = {
   session: "__Host-ts-session",
   pending: "__Host-ts-pending",
   device: "__Host-ts-device",
+  emailChange: "__Host-ts-email-change",
 } as const;
 
 const base = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as const;
@@ -15,6 +16,7 @@ export const cookieOptions = {
   session: { ...base, maxAge: AUTH.session.maxAgeMs / 1000 },
   pending: { ...base, maxAge: AUTH.pendingTtlMs / 1000 },
   device: { ...base, maxAge: AUTH.trustedDeviceMs / 1000 },
+  emailChange: { ...base, maxAge: AUTH.code.ttlMs / 1000 },
 } as const;
 
 /**

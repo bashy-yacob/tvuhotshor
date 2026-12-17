@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "./cn";
 
-export type ButtonVariant = "primary" | "secondary" | "onDark";
+export type ButtonVariant = "primary" | "secondary" | "onDark" | "danger";
 export type ButtonSize = "md" | "sm";
 
 const base =
@@ -12,6 +12,8 @@ const colors: Record<ButtonVariant, string> = {
   primary: "border-accent bg-accent text-on-accent",
   secondary: "border-accent bg-transparent text-accent",
   onDark: "border-on-dark bg-transparent text-on-dark",
+  // ConfirmDialog "מחיקה" (components page).
+  danger: "border-error bg-error text-on-accent",
 };
 
 // Sizes from the components page: 52px (primary 26px padding, secondary 24px),

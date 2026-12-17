@@ -14,6 +14,8 @@ export const AUTH = {
   pendingTtlMs: 10 * 60_000,
   /** "Remember this computer for 30 days". */
   trustedDeviceMs: 30 * 24 * 60 * 60_000,
+  /** Settings > account (6.12): wrong current passwords or email-change codes, per account. */
+  reauth: { max: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
   backupCodeCount: 10,
   bcryptCost: 12,
 } as const;

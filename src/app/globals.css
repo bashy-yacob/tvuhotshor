@@ -43,6 +43,9 @@
   --text-admin-nav: 19px; /* dashboard sidebar */
   --text-drawer: 24px; /* mobile drawer links */
   --text-panel-title: 24px; /* dashboard panel H2 */
+  --text-dialog-title: 26px; /* ConfirmDialog heading */
+  --text-toast: 19px; /* "נשמר" in the dashboard */
+  --text-empty: 30px; /* EmptyState heading */
   --text-otp: 26px; /* one digit of the login code */
   --text-admin-title: 34px; /* dashboard screen H1 */
   --text-logo-mobile: 26px;
