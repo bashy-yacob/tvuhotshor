@@ -14,6 +14,7 @@ import {
   issueEmailCode,
   needsBackupCodes,
   recordWrongCode,
+  reissueEmailCode,
   redeemBackupCode,
   verifyEmailCode,
   type CodeResult,
@@ -27,7 +28,14 @@ import { sendEmail } from "@/lib/email/send";
 import { checkLimit, hitLimit } from "@/lib/rate-limit";
 import { backupCodeSchema, codeSchema, loginSchema } from "@/lib/validation/auth";
 
-export type FormState = { error?: string; backupCodes?: string[] };
+export type FormState = {
+  error?: string;
+  backupCodes?: string[];
+  /** When the server answered (ms), so the screen shows the newest message only. */
+  at?: number;
+  /** After "שליחת קוד חדש": how long until the link works again. */
+  resendWaitMs?: number;
+};
 
 const ipKey = (hash: string) => `login:${hash}`;
 const minutes = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
@@ -111,7 +119,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 
 async function finishSecondStep(userId: string, result: CodeResult, remember: boolean): Promise<FormState> {
   const ipH = await requestIpHash();
-  if (result === "wrong") return { error: copy.auth.wrongCode };
+  if (result === "wrong") return { error: copy.auth.wrongCode, at: Date.now() };
   if (result === "exhausted") {
     // 5 wrong codes: back to the password screen, counted as one failed login (decision 3).
     (await cookies()).set(COOKIE.pending, "", expiredCookie);
@@ -146,6 +154,29 @@ export async function verifyBackupCodeAction(_prev: FormState, formData: FormDat
   const parsed = backupCodeSchema.safeParse({ code: formData.get("code"), remember: formData.get("remember") ?? undefined });
   if (!parsed.success) return finishSecondStep(userId, await recordWrongCode(userId), false);
   return finishSecondStep(userId, await redeemBackupCode(userId, parsed.data.code), !!parsed.data.remember);
+}
+
+/**
+ * "שליחת קוד חדש" (spec 6.1). The limits (once a minute, 5 codes per login) are checked
+ * on the server in reissueEmailCode. Not counted as a failed attempt.
+ */
+export async function resendCodeAction(): Promise<FormState> {
+  const userId = await pendingUser();
+  const result = await reissueEmailCode(userId);
+  if (!result.ok && result.reason === "exhausted") {
+    (await cookies()).set(COOKIE.pending, "", expiredCookie);
+    redirect("/admin/login");
+  }
+  if (!result.ok) return { resendWaitMs: result.waitMs, at: Date.now() };
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  try {
+    if (!user) throw new Error("User not found.");
+    await sendEmail({ to: user.email, subject: copy.authEmail.codeSubject, text: copy.authEmail.codeBody(result.code) });
+  } catch (error) {
+    console.error("Login code email failed", error);
+    return { error: copy.auth.codeSendFailed, resendWaitMs: AUTH.codeSend.everyMs, at: Date.now() };
+  }
+  return { resendWaitMs: AUTH.codeSend.everyMs, at: Date.now() };
 }
 
 /** "חזרה למסך הכניסה": drops the pending step. */

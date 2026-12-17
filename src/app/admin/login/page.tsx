@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getAdmin } from "@/lib/auth/require-admin";
 import { COOKIE } from "@/lib/auth/cookies";
 import { readPendingToken } from "@/lib/auth/pending";
+import { resendWaitMs } from "@/lib/auth/second-factor";
 import { copy } from "@/lib/copy";
 import { LoginFlow } from "./forms";
 
@@ -15,7 +16,13 @@ async function LoginStep({ searchParams }: { searchParams: PageProps<"/admin/log
   if (!pending) return <LoginFlow step="password" />;
   // The email with the code could not be sent: say so on the code screen.
   const sendFailed = (await searchParams).sent === "0";
-  return <LoginFlow step="code" notice={sendFailed ? copy.auth.codeSendFailed : undefined} />;
+  return (
+    <LoginFlow
+      step="code"
+      notice={sendFailed ? copy.auth.codeSendFailed : undefined}
+      resendWaitMs={await resendWaitMs(pending)}
+    />
+  );
 }
 
 /** spec 6.1: email and password, then the code. No "forgot password" here. */

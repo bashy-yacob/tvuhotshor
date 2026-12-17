@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import {
   cancelLoginAction,
   loginAction,
+  resendCodeAction,
   verifyBackupCodeAction,
   verifyCodeAction,
   type FormState,
@@ -64,17 +65,49 @@ function BackupCodes({ codes }: { codes: string[] }) {
   );
 }
 
+/**
+ * "שליחת קוד חדש" (spec 6.1). Until the minute is up, the countdown stands in its place.
+ * The server decides (waitMs); the browser only counts down. The server checks again on click.
+ */
+function ResendCode({ waitMs, action, pending }: { waitMs: number; action: () => void; pending: boolean }) {
+  const [remaining, setRemaining] = useState(waitMs);
+
+  useEffect(() => {
+    const end = Date.now() + waitMs;
+    const id = setInterval(() => {
+      const left = Math.max(0, end - Date.now());
+      setRemaining(left);
+      if (left === 0) clearInterval(id);
+    }, 250);
+    return () => clearInterval(id);
+  }, [waitMs]);
+
+  if (remaining > 0) {
+    return <p className="m-0 flex min-h-touch items-center text-muted">{t.resendWait(Math.ceil(remaining / 1000))}</p>;
+  }
+  return (
+    <form action={action}>
+      <button type="submit" disabled={pending} className={linkButton}>
+        {t.resendCode}
+      </button>
+    </form>
+  );
+}
+
 export type LoginStepName = "password" | "code" | "signedIn";
 
 /**
  * The whole login flow in one client component, so its state survives the refresh that
  * follows a server action setting cookies: the backup codes stay on screen until "continue".
  */
-export function LoginFlow({ step, notice }: { step: LoginStepName; notice?: string }) {
+type LoginFlowProps = { step: LoginStepName; notice?: string; resendWaitMs?: number };
+
+export function LoginFlow({ step, notice, resendWaitMs = 0 }: LoginFlowProps) {
   const router = useRouter();
   const [mode, setMode] = useState<"email" | "backup">("email");
   const [emailState, emailAction, emailPending] = useActionState<FormState, FormData>(verifyCodeAction, {});
   const [backupState, backupAction, backupPending] = useActionState<FormState, FormData>(verifyBackupCodeAction, {});
+  const [resendState, resendAction, resendPending] = useActionState<FormState>(resendCodeAction, {});
   const codes = emailState.backupCodes ?? backupState.backupCodes;
 
   useEffect(() => {
@@ -85,8 +118,14 @@ export function LoginFlow({ step, notice }: { step: LoginStepName; notice?: stri
   if (step === "signedIn") return null;
   if (step === "password") return <PasswordForm />;
   const state = mode === "email" ? emailState : backupState;
-  // Until a code is tried, show the message from the password step (the email failed).
-  const error = state.error ?? (mode === "email" ? notice : undefined);
+  // The newest answer wins: after a new code is sent, the old "wrong code" message goes away.
+  const resentLast = !!resendState.at && resendState.at > (emailState.at ?? 0);
+  const error =
+    mode === "backup"
+      ? state.error
+      : resentLast
+        ? resendState.error
+        : (emailState.error ?? (resendState.at ? undefined : notice));
 
   return (
     <div className="flex flex-col gap-5">
@@ -96,9 +135,10 @@ export function LoginFlow({ step, notice }: { step: LoginStepName; notice?: stri
           <p id="code-hint" className="m-0">{t.codeHint}</p>
           {error && <Notice tone="error" id="code-error">{error}</Notice>}
           <OtpInput
+            key={resendState.at ?? 0}
             name="code"
             digitLabel={t.codeDigit}
-            invalid={!!state.error}
+            invalid={!!error}
             describedBy={error ? "code-error" : "code-hint"}
             autoFocus
           />
@@ -119,6 +159,14 @@ export function LoginFlow({ step, notice }: { step: LoginStepName; notice?: stri
             {t.codeSubmit}
           </Button>
         </form>
+      )}
+      {mode === "email" && (
+        <ResendCode
+          key={resendState.at ?? 0}
+          waitMs={resendState.resendWaitMs ?? resendWaitMs}
+          action={resendAction}
+          pending={resendPending}
+        />
       )}
       <div className="flex flex-wrap justify-between gap-x-6">
         <button type="button" className={linkButton} onClick={() => setMode(mode === "email" ? "backup" : "email")}>

@@ -72,6 +72,8 @@ export const copy = {
     useEmailCode: "כניסה עם הקוד מהדוא\"ל",
     backupCodeLabel: "קוד גיבוי",
     backToPassword: "חזרה למסך הכניסה",
+    resendCode: "שליחת קוד חדש",
+    resendWait: (seconds: number) => `אפשר לבקש קוד חדש בעוד ${seconds} שניות`,
     backupCodesTitle: "קודי גיבוי",
     backupCodesIntro:
       "אלה 10 קודי גיבוי. כל קוד מאפשר כניסה אחת בלי הקוד מהדוא\"ל. הקודים מוצגים פעם אחת בלבד, לכן כדאי להדפיס אותם או להעתיק אותם למקום בטוח.",

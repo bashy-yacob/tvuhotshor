@@ -8,6 +8,8 @@ export const AUTH = {
   session: { maxAgeMs: 7 * 24 * 60 * 60_000, idleMs: 12 * 60 * 60_000, touchEveryMs: 5 * 60_000 },
   /** Email code: 6 digits, valid 10 minutes, 5 wrong codes go back to the password screen. */
   code: { ttlMs: 10 * 60_000, maxAttempts: 5 },
+  /** "שליחת קוד חדש": once a minute, up to 5 codes per login (the first one included). */
+  codeSend: { everyMs: 60_000, maxPerLogin: 5 },
   /** The step between a correct password and the code. */
   pendingTtlMs: 10 * 60_000,
   /** "Remember this computer for 30 days". */

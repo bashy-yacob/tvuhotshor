@@ -12,6 +12,8 @@ import {
   issueEmailCode,
   needsBackupCodes,
   redeemBackupCode,
+  reissueEmailCode,
+  resendWaitMs,
   verifyEmailCode,
 } from "./second-factor";
 import { createSession, validateSession } from "./session";
@@ -43,6 +45,7 @@ afterAll(async () => {
   await db.auditLog.deleteMany({ where: { entityId: { in: created } } });
   await db.user.deleteMany({ where: { id: { in: created } } });
   await db.rateLimit.deleteMany({ where: { key: { startsWith: "test:" } } });
+  await db.rateLimit.deleteMany({ where: { key: { in: created.map((id) => `code-send:${id}`) } } });
   await db.$disconnect();
 });
 
@@ -112,6 +115,49 @@ describe("email code", () => {
     for (let i = 1; i < 5; i++) expect(await verifyEmailCode(userId, wrong)).toBe("wrong");
     expect(await verifyEmailCode(userId, wrong)).toBe("exhausted");
     expect(await verifyEmailCode(userId, code)).toBe("wrong");
+  });
+});
+
+describe("new code (שליחת קוד חדש)", () => {
+  it("is refused before a minute has passed, checked on the server", async () => {
+    const t0 = new Date();
+    await issueEmailCode(userId, t0);
+    expect(await resendWaitMs(userId, new Date(t0.getTime() + 20_000))).toBe(40_000);
+    const early = await reissueEmailCode(userId, new Date(t0.getTime() + 59_000));
+    expect(early).toEqual({ ok: false, reason: "wait", waitMs: 1_000 });
+    expect((await reissueEmailCode(userId, new Date(t0.getTime() + 60_000))).ok).toBe(true);
+  });
+  it("cancels the old code", async () => {
+    const t0 = new Date();
+    const old = await issueEmailCode(userId, t0);
+    const again = await reissueEmailCode(userId, new Date(t0.getTime() + 61_000));
+    if (!again.ok) throw new Error("resend refused");
+    const later = new Date(t0.getTime() + 62_000);
+    if (old !== again.code) expect(await verifyEmailCode(userId, old, later)).toBe("wrong");
+    expect(await verifyEmailCode(userId, again.code, later)).toBe("ok");
+  });
+  it("allows 5 codes per login, then sends back to the password screen", async () => {
+    const t0 = Date.now();
+    await issueEmailCode(userId, new Date(t0)); // code 1
+    for (let i = 1; i <= 4; i++) {
+      expect((await reissueEmailCode(userId, new Date(t0 + i * 61_000))).ok).toBe(true); // codes 2-5
+    }
+    expect(await reissueEmailCode(userId, new Date(t0 + 5 * 61_000))).toEqual({ ok: false, reason: "exhausted" });
+    // The pending code is cleared too.
+    expect((await db.user.findUniqueOrThrow({ where: { id: userId } })).emailCodeHash).toBeNull();
+    // A new login starts the count again.
+    await issueEmailCode(userId, new Date(t0 + 6 * 61_000));
+    expect((await reissueEmailCode(userId, new Date(t0 + 7 * 61_000))).ok).toBe(true);
+  });
+  it("is not a failed attempt, and does not reset the wrong-code count", async () => {
+    const t0 = Date.now();
+    const code = await issueEmailCode(userId, new Date(t0));
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 3; i++) await verifyEmailCode(userId, wrong, new Date(t0 + 1000));
+    await reissueEmailCode(userId, new Date(t0 + 61_000));
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(user.failedAttempts).toBe(0);
+    expect(user.emailCodeAttempts).toBe(3);
   });
 });
 
