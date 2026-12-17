@@ -19,11 +19,13 @@ src/
   lib/db.ts                # מופע Prisma יחיד
   lib/auth/                # סיסמה, סשן, נעילה, אימות דו-שלבי במייל, קודי גיבוי, requireAdmin()
   lib/audit.ts             # רישום ב-AuditLog לכל כתיבה בדשבורד
-  lib/storage.ts           # מקומי בפיתוח, Supabase Storage בייצור
+  lib/storage.ts           # מקומי בפיתוח, Supabase Storage בייצור. דלי ציבורי media (תמונות), דלי פרטי book-pdfs
   lib/payments/provider.ts + mock.ts + <provider>.ts
   lib/pdf/                 # הטבעת שם ב-PDF (pdf-lib)
   lib/email/               # תבניות המיילים מסעיף 7, דרך Resend
-  lib/orders/  lib/validation/  lib/hebrew-date.ts
+  lib/orders/  lib/validation/
+  lib/hebrew-date.ts       # תאריך עברי: מלא, מקוצר, דשבורד (2.1)
+  lib/format.ts            # מחיר מאגורות, טלפון, משך שיעור (2.1)
   lib/copy.ts              # כל הטקסטים שמוצגים לגולש ולמזכירה, במקום אחד (2.2)
   components/
 prisma/schema.prisma  prisma/migrations/  prisma/seed.ts
@@ -67,6 +69,7 @@ middleware.ts (או proxy.ts לפי גרסת Next.js)
 - העלאות: רק דרך lib/storage.ts, רק משתמשת מחוברת, סוגי קבצים מוגבלים (תמונה/PDF), גודל מוגבל (PDF עד 50MB).
 - מייל נכנס של מאמר: רק אחרי בדיקת SPF ו-DKIM ושולח מרשימת השולחים המורשים. נשמר כטיוטה.
 - אין מקורות חיצוניים: אין YouTube, גופנים דרך next/font מקומי, אין סקריפטים מ-CDN.
+- תמונות רק דרך next/image, כך שהדפדפן מקבל אותן מהדומיין שלנו. אף פעם לא כתובת ישירה של supabase.co ב-HTML, וגם לא בתמונות השיתוף (og:image).
 
 ## לפני שאומרים "סיימתי"
 בדוק את תנאי הקבלה של הסעיף ב-`docs/spec.md`. הרץ ותקן עד שהכל עובר:
