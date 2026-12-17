@@ -765,6 +765,14 @@ Dec 16, 2026 · @bashy
 
 רשת תמונות, העלאה בגרירה או בבחירת קבצים, ועריכת טקסט חלופי (חובה). מחיקה של תמונה שנמצאת בשימוש חסומה, וההודעה מציינת איפה היא בשימוש. מכל שדה תמונה בטפסים נפתחת אותה ספרייה לבחירה או להעלאה.
 
+**תצוגה מוגדלת:** לחיצה על תמונה, בספרייה ובחלון הבחירה, פותחת חלון עם התמונה בגודל מלא, הטקסט החלופי, מידות, גודל קובץ, תאריך העלאה ואיפה היא בשימוש. נסגר ב-Esc ובכפתור סגירה, והפוקוס חוזר לתמונה שנלחצה.
+
+**תיקיות:** רמה אחת, בלי תיקיות בתוך תיקיות. המזכירה יוצרת תיקייה, משנה את שמה ומוחקת אותה. מחיקת תיקייה מעבירה את התמונות שבה ל„ללא תיקייה”, ולא מוחקת אותן. אפשר לסמן כמה תמונות ולהעביר אותן לתיקייה. העלאה נכנסת לתיקייה שפתוחה באותו רגע.
+
+**סינון לפי שימוש:** הכול, ספרים, מאמרים, דף הבית, אודות, הגדרות, לא בשימוש. הסינון פועל יחד עם התיקייה ועם החיפוש לפי טקסט חלופי.
+
+חלון הבחירה מטופס מציג את אותן תיקיות, סינון וחיפוש.
+
 ### 6.12 הגדרות (/admin/settings)
 
 | קבוצה | שדות |
@@ -920,7 +928,9 @@ AuditLog    id, userId?, action, entity, entityId?, before Json?, after Json?, i
 Session     id, tokenHash @unique, userId -> User, expiresAt, lastSeenAt
 
 Media       id, kind MediaKind, path, mimeType, sizeBytes, width?, height?, alt String (חובה לתמונה),
-            isPrivate Bool=false        // PDF של ספרים = true
+            isPrivate Bool=false,       // PDF של ספרים = true
+            folderId? -> MediaFolder   // null = ללא תיקייה
+MediaFolder id, name @unique, sortOrder Int=0
 
 Category    id, type CategoryType, name, slug, sortOrder Int=0, imageId? -> Media
             @@unique([type, slug])
