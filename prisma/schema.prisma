@@ -1,0 +1,562 @@
+// Tevuos Shor – full v1 data model (docs/spec.md section 8).
+// Change only after the spec is updated. All ids are cuid, all money is in agorot (Int).
+// Connection URLs live in prisma.config.ts (CLI) and src/lib/db.ts (runtime adapter).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum CategoryType {
+  ARTICLES
+  BOOKS
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ArticleSource {
+  MANUAL
+  EMAIL
+}
+
+enum Binding {
+  HARD
+  SOFT
+}
+
+enum Format {
+  PRINT
+  PDF
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  PICKED_UP
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum InboxStatus {
+  NEW
+  HANDLED
+}
+
+enum QuestionTopic {
+  SHECHITA
+  TREIFOT
+  OTHER
+}
+
+enum MediaKind {
+  IMAGE
+  PDF
+}
+
+// ---------- Auth and audit (6.1, 6.13) ----------
+
+model User {
+  id                 String          @id @default(cuid())
+  email              String          @unique
+  name               String
+  passwordHash       String
+  failedAttempts     Int             @default(0)
+  lockedUntil        DateTime?
+  emailCodeHash      String?
+  emailCodeExpiresAt DateTime?
+  emailCodeAttempts  Int             @default(0)
+  recoveryCodes      String[]        @default([]) // hashes only
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  sessions           Session[]
+  trustedDevices     TrustedDevice[]
+  auditLogs          AuditLog[]
+}
+
+model TrustedDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  lastSeenAt DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  ipHash    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+// ---------- Media (6.11) ----------
+
+model Media {
+  id        String    @id @default(cuid())
+  kind      MediaKind
+  path      String    @unique
+  mimeType  String
+  sizeBytes Int
+  width     Int?
+  height    Int?
+  alt       String    @default("") // required for images, enforced in Zod
+  isPrivate Boolean   @default(false) // book PDFs = true
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  categories        Category[]     @relation("CategoryImage")
+  articleCovers     Article[]      @relation("ArticleCover")
+  bookCovers        Book[]         @relation("BookCover")
+  bookPdfFiles      Book[]         @relation("BookPdfFile")
+  bookImages        BookImage[]
+  settingsAllBooks  SiteSettings[] @relation("SettingsAllBooksImage")
+  homeHeroImages    HomePage[]     @relation("HomeHeroImage")
+  homeHeroBgImages  HomePage[]     @relation("HomeHeroBgImage")
+  aboutPageImages   AboutPage[]    @relation("AboutImage")
+  approbationImages Approbation[]  @relation("ApprobationImage")
+}
+
+// ---------- Categories and series (6.6) ----------
+
+model Category {
+  id        String       @id @default(cuid())
+  type      CategoryType
+  name      String
+  slug      String
+  sortOrder Int          @default(0)
+  imageId   String?
+  image     Media?       @relation("CategoryImage", fields: [imageId], references: [id], onDelete: Restrict)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  articles  Article[]
+  books     Book[]
+
+  @@unique([type, slug])
+  @@index([type, sortOrder])
+}
+
+model Series {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  books       Book[]
+}
+
+// ---------- Content (6.5, 6.7) ----------
+
+model Shiur {
+  id             String   @id @default(cuid())
+  title          String
+  date           DateTime @db.Date
+  afterSunset    Boolean  @default(false) // spec 2.1: Hebrew date moves one day forward
+  kolHalashonUrl String   @unique
+  durationMin    Int?
+  description    String?
+  featured       Boolean  @default(false)
+  published      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([date])
+  @@index([published, date])
+}
+
+model Article {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  date            DateTime      @db.Date
+  afterSunset     Boolean       @default(false) // spec 2.1
+  excerpt         String?
+  body            Json
+  coverImageId    String?
+  coverImage      Media?        @relation("ArticleCover", fields: [coverImageId], references: [id], onDelete: Restrict)
+  status          ArticleStatus @default(DRAFT)
+  source          ArticleSource @default(MANUAL)
+  sourceEmailFrom String?
+  seoTitle        String?
+  seoDescription  String?
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, date])
+  @@index([categoryId])
+}
+
+// ---------- Books (6.4) ----------
+
+model Book {
+  id             String   @id @default(cuid())
+  title          String
+  subtitle       String?
+  slug           String   @unique
+  categoryId     String
+  category       Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  seriesId       String?
+  series         Series?  @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  volume         Int?
+  edition        String?
+  binding        Binding?
+  pages          Int?
+  year           String?
+  sku            String?  @unique
+  description    Json?
+  coverId        String
+  cover          Media    @relation("BookCover", fields: [coverId], references: [id], onDelete: Restrict)
+  sortOrder      Int      @default(0)
+  active         Boolean  @default(true)
+  featured       Boolean  @default(false) // only one at a time, enforced in code
+  printAvailable Boolean  @default(false)
+  printPrice     Int?
+  stock          Int      @default(0)
+  pdfAvailable   Boolean  @default(false)
+  pdfPrice       Int?
+  pdfFileId      String?
+  pdfFile        Media?   @relation("BookPdfFile", fields: [pdfFileId], references: [id], onDelete: Restrict)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  images     BookImage[]
+  orderItems OrderItem[]
+  homeQuotes HomePage[]
+
+  @@index([categoryId])
+  @@index([seriesId])
+  @@index([active, sortOrder])
+}
+
+model BookImage {
+  id        String   @id @default(cuid())
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media    @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookId, sortOrder])
+}
+
+// ---------- Store (5, 6.3, 6.10) ----------
+
+model ShippingMethod {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+  price           Int
+  requiresAddress Boolean  @default(true)
+  freeAbove       Int?
+  active          Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  orders          Order[]
+}
+
+// Yearly order number counter (TS-{year}-{last}). Incremented atomically
+// inside the order-creation transaction.
+model OrderCounter {
+  year      Int      @id
+  last      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id               String          @id @default(cuid())
+  number           String          @unique // TS-2027-0042
+  viewToken        String          @unique // 32 random bytes
+  status           OrderStatus     @default(PENDING)
+  statusReason     String?
+  customerName     String
+  phone            String
+  email            String
+  shippingMethodId String?
+  shippingMethod   ShippingMethod? @relation(fields: [shippingMethodId], references: [id], onDelete: SetNull)
+  shippingName     String? // snapshot
+  shippingPrice    Int             @default(0) // snapshot
+  street           String?
+  city             String?
+  apartment        String?
+  zip              String?
+  customerNote     String?
+  internalNote     String?
+  subtotal         Int
+  total            Int
+  providerName     String?
+  providerRef      String?
+  receiptUrl       String?
+  reservedUntil    DateTime?
+  paidAt           DateTime?
+  shippedAt        DateTime?
+  trackingNumber   String?
+  stockShortage    Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  items         OrderItem[]
+  events        OrderEvent[]
+  paymentEvents PaymentEvent[]
+
+  @@index([status, createdAt])
+  @@index([providerRef])
+}
+
+model OrderItem {
+  id            String         @id @default(cuid())
+  orderId       String
+  order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  bookId        String
+  book          Book           @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  format        Format
+  titleSnapshot String
+  unitPrice     Int
+  qty           Int
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  downloadGrant DownloadGrant?
+
+  @@index([orderId])
+  @@index([bookId])
+}
+
+model DownloadGrant {
+  id           String    @id @default(cuid())
+  orderItemId  String    @unique
+  orderItem    OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  token        String    @unique
+  downloads    Int       @default(0)
+  maxDownloads Int // copied from SiteSettings when created
+  expiresAt    DateTime
+  revoked      Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model OrderEvent {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus?
+  kind       String
+  note       String?
+  actor      String // "system" | userId
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([orderId, createdAt])
+}
+
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider    String
+  rawBody     Json
+  signatureOk Boolean
+  processed   Boolean  @default(false)
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orderId])
+}
+
+// ---------- Inbox (6.8) ----------
+
+model Question {
+  id           String        @id @default(cuid())
+  name         String
+  phone        String
+  email        String
+  topic        QuestionTopic
+  body         String
+  status       InboxStatus   @default(NEW)
+  internalNote String?
+  ipHash       String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model ContactMessage {
+  id           String      @id @default(cuid())
+  name         String
+  phone        String?
+  email        String?
+  body         String
+  status       InboxStatus @default(NEW)
+  internalNote String?
+  ipHash       String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ---------- System ----------
+
+model EmailLog {
+  id        String   @id @default(cuid())
+  kind      String
+  to        String
+  subject   String
+  status    String
+  error     String?
+  attempts  Int      @default(0)
+  relatedId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model RateLimit {
+  key         String   @id // "ask:{ipHash}", "login:{ipHash}"
+  count       Int      @default(0)
+  windowStart DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Redirect {
+  id        String   @id @default(cuid())
+  fromPath  String   @unique
+  toPath    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Internal statistics (spec 1, build-plan 1.13). kind: page | shiur_click | download.
+model StatDaily {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  kind      String
+  key       String
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, kind, key])
+}
+
+// ---------- Singletons (id = 1) ----------
+
+model SiteSettings {
+  id                   Int      @id @default(1)
+  phone                String   @default("")
+  whatsapp             String   @default("")
+  email                String   @default("")
+  address              String   @default("")
+  hours                String   @default("")
+  foundedYear          String   @default("")
+  allBooksImageId      String?
+  allBooksImage        Media?   @relation("SettingsAllBooksImage", fields: [allBooksImageId], references: [id], onDelete: Restrict)
+  notifyOrders         String[] @default([])
+  notifyQuestions      String[] @default([])
+  notifyContact        String[] @default([])
+  rabbiEmail           String?
+  rabbiDirectQuestions Boolean  @default(false) // [open] spec 6.12
+  articleSenders       String[] @default([])
+  articleAutoPublish   Boolean  @default(false)
+  lowStockThreshold    Int      @default(3)
+  pdfMaxDownloads      Int      @default(3)
+  pdfValidDays         Int      @default(30)
+  a11yCoordinatorName  String?
+  a11yPhone            String?
+  a11yEmail            String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model HomePage {
+  id            Int      @id @default(1)
+  heroEyebrow   String
+  heroTitle     String
+  heroName      String
+  heroText      String
+  heroImageId   String?
+  heroImage     Media?   @relation("HomeHeroImage", fields: [heroImageId], references: [id], onDelete: Restrict)
+  heroBgImageId String?
+  heroBgImage   Media?   @relation("HomeHeroBgImage", fields: [heroBgImageId], references: [id], onDelete: Restrict)
+  aboutEyebrow  String
+  aboutTitle    String
+  aboutText     String
+  quoteText     String?
+  quoteSource   String?
+  quoteBookId   String?
+  quoteBook     Book?    @relation(fields: [quoteBookId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model AboutPage {
+  id        Int      @id @default(1)
+  title     String
+  subtitle  String?
+  imageId   String?
+  image     Media?   @relation("AboutImage", fields: [imageId], references: [id], onDelete: Restrict)
+  bio       Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Approbation {
+  id        String   @id @default(cuid())
+  author    String
+  text      Json?
+  imageId   String?
+  image     Media?   @relation("ApprobationImage", fields: [imageId], references: [id], onDelete: Restrict)
+  dateText  String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
