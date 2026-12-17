@@ -4,6 +4,9 @@ export const copy = {
     name: "תבואות שור",
     description: "[תיאור האתר]",
   },
+  format: {
+    minutes: "דק׳",
+  },
   placeholder: {
     title: "תבואות שור",
     body: "האתר בבנייה.",
