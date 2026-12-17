@@ -905,7 +905,7 @@ Dec 16, 2026 · @bashy
 | מפתח | נוסח |
 | --- | --- |
 | account.entities.User | המשתמשת |
-| media.entities.MediaFolder | תיקיית מדיה |
+| account.entities.MediaFolder | תיקיית מדיה |
 
 ## 7. מיילים
 
