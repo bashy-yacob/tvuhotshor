@@ -162,7 +162,8 @@ export const copy = {
     altHint: "משפט קצר שמתאר מה רואים בתמונה",
     upload: "העלאה",
     uploading: "מעלה…",
-    remove: "הסרה",
+    // The remove button of the upload list: off the list before uploading, not a delete.
+    removeFromList: (alt: string) => `הסרת ${alt || "התמונה"} מהרשימה`,
     pendingTitle: "תמונות להעלאה",
     empty: "אין עדיין תמונות בספרייה",
     noResults: "לא נמצאו תמונות",

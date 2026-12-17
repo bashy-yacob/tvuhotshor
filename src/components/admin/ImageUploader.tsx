@@ -1,9 +1,10 @@
 "use client";
+import { X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { uploadImage } from "@/actions/media";
 import { Button } from "@/components/ui/Button";
-import { Field, TextInput } from "@/components/ui/Field";
+import { TextInput } from "@/components/ui/Field";
 import { FileDrop } from "@/components/ui/FileDrop";
 import { Notice } from "@/components/ui/Notice";
 import { copy } from "@/lib/copy";
@@ -110,37 +111,65 @@ export function ImageUploader({ onUploaded }: { onUploaded: (item: MediaItem) =>
           <ul className="m-0 flex list-none flex-col gap-4 p-0">
             {pending.map((p) => {
               const inputId = `${id}-${p.key}`;
+              const describedBy = [p.altError ? `${inputId}-error` : `${inputId}-hint`, p.fileError && `${inputId}-file`]
+                .filter(Boolean)
+                .join(" ");
               return (
-                <li key={p.key} className="flex flex-wrap items-start gap-4 border border-line bg-paper p-4">
-                  <div className="relative size-28 shrink-0 overflow-hidden border border-line bg-surface">
-                    <Image src={p.preview} alt="" fill unoptimized sizes="112px" className="object-contain" />
+                // Phone: thumbnail and remove button on one row, the field full width under them.
+                // Wider: thumbnail, field, remove button on the field's row; label above, hint under.
+                <li
+                  key={p.key}
+                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1.5 border border-line bg-paper p-4"
+                >
+                  <div className="relative col-start-1 row-start-1 size-18 overflow-hidden border border-line bg-surface sm:row-start-2">
+                    <Image src={p.preview} alt="" fill unoptimized sizes="72px" className="object-contain" />
                   </div>
-                  <div className="flex min-w-60 flex-1 flex-col gap-2">
-                    <Field label={m.alt} htmlFor={inputId} error={p.altError} hint={m.altHint}>
-                      <TextInput
-                        id={inputId}
-                        value={p.alt}
-                        maxLength={ALT_MAX}
-                        disabled={busy}
-                        aria-invalid={p.altError ? true : undefined}
-                        aria-describedby={p.altError ? `${inputId}-error` : `${inputId}-hint`}
-                        onChange={(e) => update(p.key, { alt: e.target.value, altError: undefined })}
-                      />
-                    </Field>
-                    {p.fileError && (
-                      <p role="alert" className="m-0 font-semibold text-error">
-                        {p.fileError}
-                      </p>
-                    )}
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
+                  <label htmlFor={inputId} className="col-span-3 row-start-2 mt-2 text-label font-bold sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0">
+                    {m.alt}
+                  </label>
+                  <TextInput
+                    id={inputId}
+                    value={p.alt}
+                    maxLength={ALT_MAX}
+                    disabled={busy}
+                    aria-invalid={p.altError ? true : undefined}
+                    aria-describedby={describedBy}
+                    onChange={(e) => update(p.key, { alt: e.target.value, altError: undefined })}
+                    onKeyDown={(e) => {
+                      // Enter uploads the whole list, like the button. Never the surrounding form
+                      // (in the picker this field sits inside another form).
+                      if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      if (!busy) void uploadAll();
+                    }}
+                    className="col-span-3 row-start-3 sm:col-span-1 sm:col-start-2 sm:row-start-2"
+                  />
+                  <button
+                    type="button"
                     disabled={busy}
                     onClick={() => drop(p.key)}
+                    aria-label={m.removeFromList(p.alt.trim())}
+                    className="col-start-3 row-start-1 inline-flex size-touch cursor-pointer items-center justify-center justify-self-end border border-accent bg-transparent text-accent hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50 sm:row-start-2"
                   >
-                    {m.remove}
-                  </Button>
+                    <X aria-hidden="true" className="size-5" />
+                  </button>
+                  <div className="col-span-3 row-start-4 flex flex-col gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-3">
+                    {p.altError ? (
+                      <span id={`${inputId}-error`} className="flex items-center gap-1.5 text-md font-semibold text-error">
+                        <X aria-hidden="true" className="size-4 shrink-0" />
+                        {p.altError}
+                      </span>
+                    ) : (
+                      <span id={`${inputId}-hint`} className="text-md text-muted">
+                        {m.altHint}
+                      </span>
+                    )}
+                    {p.fileError && (
+                      <span id={`${inputId}-file`} role="alert" className="font-semibold text-error">
+                        {p.fileError}
+                      </span>
+                    )}
+                  </div>
                 </li>
               );
             })}
