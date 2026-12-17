@@ -62,6 +62,7 @@
 
   --spacing-touch: 44px; /* spec 2.3: every tap target */
   --spacing-btn: 52px; /* spec 2.3: primary button height */
+  --spacing-admin-bar: 80px; /* dashboard: the top bar and the logo area of the menu, so their bottom rules meet */
 }
 
 /* Font families, mapped from the CSS variables set by next/font in src/lib/fonts.ts. */

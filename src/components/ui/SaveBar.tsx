@@ -15,13 +15,14 @@ type Props = {
 /**
  * The save row at the bottom of a form (spec 6.0; components page: SaveBar).
  * On a computer it also floats at the bottom of the screen while the form is long.
+ * Exactly as wide as the form, so its top rule lines up with the form.
  */
 export function SaveBar({ dirty, pending = false, onReset, label = copy.admin.form.save, className }: Props) {
   const f = copy.admin.form;
   return (
     <div
       className={cn(
-        "mt-6 flex flex-wrap items-center gap-3 border-t-2 border-text bg-bg py-4 lg:sticky lg:bottom-0 lg:z-10 lg:-mx-6 lg:px-6",
+        "mt-6 flex flex-wrap items-center gap-3 border-t-2 border-text bg-bg py-4 lg:sticky lg:bottom-0 lg:z-10",
         className,
       )}
     >

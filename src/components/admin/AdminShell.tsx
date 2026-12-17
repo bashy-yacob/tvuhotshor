@@ -23,17 +23,17 @@ export function AdminShell({ userName, counts, children }: Props) {
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
-      <aside className="hidden w-65 flex-none border-e border-line bg-paper lg:block">
-        <div className="border-b border-line px-5 pt-5.5 pb-4.5">
+      <aside className="sticky top-0 hidden h-dvh w-65 flex-none flex-col self-start border-e border-line bg-paper lg:flex">
+        <div className="flex h-admin-bar flex-none items-center border-b border-line px-5">
           <AdminBrand />
         </div>
-        <nav aria-label={copy.admin.nav}>
+        <nav aria-label={copy.admin.nav} className="min-h-0 flex-1 overflow-y-auto">
           <AdminNavList counts={counts} />
         </nav>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-line bg-bg ps-1 pe-4 py-2 lg:px-9 lg:py-3.5">
+        <header className="flex items-center justify-between gap-3 border-b border-line bg-bg ps-1 pe-4 py-2 lg:h-admin-bar lg:px-9 lg:py-0">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <AdminMobileNav counts={counts} />
             <span className="text-md whitespace-nowrap sm:text-admin-nav">

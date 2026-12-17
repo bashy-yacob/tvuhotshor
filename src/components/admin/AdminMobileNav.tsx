@@ -76,7 +76,7 @@ export function AdminMobileNav({ counts }: { counts: AdminCounts }) {
             <X aria-hidden="true" className="size-6" />
           </button>
         </div>
-        <nav aria-label={copy.admin.nav} className="flex-1 overflow-y-auto">
+        <nav aria-label={copy.admin.nav} className="min-h-0 flex-1 overflow-y-auto">
           <AdminNavList counts={counts} onNavigate={close} />
         </nav>
       </dialog>
