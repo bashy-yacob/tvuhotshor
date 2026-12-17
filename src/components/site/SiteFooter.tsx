@@ -1,8 +1,7 @@
-import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { ExternalLink } from "@/components/ui/ExternalLink";
+import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { copy } from "@/lib/copy";
 import { formatPhone } from "@/lib/format";
 import { getCurrentHebrewYear, getPublicSettings } from "@/lib/settings";
@@ -43,22 +42,18 @@ export async function SiteFooter() {
           </nav>
 
           {settings.whatsapp && (
-            <a
+            <WhatsAppButton
               href={whatsappChatUrl(settings.whatsapp, copy.footer.whatsappText)}
-              target="_blank"
-              rel="noopener"
-              className={buttonClasses("onDark", "self-start")}
-            >
-              <MessageCircle aria-hidden="true" className="size-5" />
-              {copy.footer.whatsapp}
-              <span className="sr-only">{copy.a11y.newTab}</span>
-            </a>
+              label={copy.footer.whatsapp}
+              variant="onDark"
+              className="self-start"
+            />
           )}
         </div>
 
         <div className="mt-9 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-on-dark/30 pt-4 text-md">
           <span>{copy.footer.copyright(hebrewYear)}</span>
-          <ExternalLink href={copy.footer.creditUrl} className="min-h-touch text-sm text-on-dark no-underline hover:underline">
+          <ExternalLink href={copy.footer.creditUrl} className="min-h-touch text-sm text-on-dark/85 no-underline hover:underline">
             {copy.footer.credit}
           </ExternalLink>
         </div>
@@ -67,7 +62,7 @@ export async function SiteFooter() {
   );
 }
 
-/** City, phone (tel:) and email (mailto:) from the settings. Empty parts are left out. */
+/** Address, phone (tel:) and email (mailto:) from the settings (spec 3.4). Empty parts are left out. */
 function ContactLine({ address, phone, email }: { address: string; phone: string; email: string }) {
   const parts = [
     address && <span key="a">{address}</span>,
@@ -87,11 +82,12 @@ function ContactLine({ address, phone, email }: { address: string; phone: string
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="m-0 flex flex-wrap gap-x-2 text-md">
+    <p className="m-0 flex flex-wrap gap-x-2 text-nav-footer">
       {parts.map((part, i) => (
-        <span key={i} className="inline-flex gap-x-2">
-          {i > 0 && <span aria-hidden="true">·</span>}
+        // The separator trails its item, so a wrapped line never starts with "·".
+        <span key={i} className="inline-flex gap-x-2 whitespace-nowrap">
           {part}
+          {i < parts.length - 1 && <span aria-hidden="true">·</span>}
         </span>
       ))}
     </p>

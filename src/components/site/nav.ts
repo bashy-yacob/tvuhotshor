@@ -21,6 +21,7 @@ export const navDrawer: NavItem[] = [{ href: "/", label: copy.nav.home }, ...nav
 export const navFooter: NavItem[] = [
   ...navDrawer,
   { href: "/terms", label: copy.nav.terms },
+  { href: "/privacy", label: copy.nav.privacy },
   { href: "/accessibility", label: copy.nav.accessibility },
 ];
 

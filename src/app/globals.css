@@ -32,6 +32,10 @@
   --text-nav-footer: 17px;
   --text-base: 18px; /* body (spec 2.3: 18px minimum) */
   --text-nav: 20px; /* header menu */
+  --text-lead: 20px; /* page lead line */
+  --text-tab: 21px; /* filter tabs */
+  --text-h2: clamp(32px, 5vw, 44px); /* section headings */
+  --text-page-title: clamp(34px, 6vw, 54px); /* PageHead H1 */
   --text-drawer: 24px; /* mobile drawer links */
   --text-logo-mobile: 26px;
   --text-logo-footer: 34px;

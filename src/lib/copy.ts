@@ -23,7 +23,8 @@ export const copy = {
     articles: "מאמרים",
     ask: "שאלות לרב",
     contact: "צור קשר",
-    terms: "תקנון ומדיניות פרטיות",
+    terms: "תקנון",
+    privacy: "מדיניות פרטיות",
     accessibility: "הצהרת נגישות",
   },
   header: {

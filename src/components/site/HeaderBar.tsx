@@ -13,7 +13,7 @@ import { navEnd, navStart } from "./nav";
 type Props = { phone: string; whatsappUrl: string; cartCount: number };
 
 const desktopLink =
-  "inline-flex min-h-touch items-center border-b-2 border-transparent py-2.5 font-heading text-nav font-medium no-underline hover:border-line";
+  "inline-flex min-h-touch items-center border-b-2 border-transparent py-2.5 font-heading text-nav no-underline hover:opacity-85";
 
 const iconButton =
   "inline-flex size-touch items-center justify-center bg-transparent text-text cursor-pointer";
@@ -52,10 +52,10 @@ export function HeaderBar({ phone, whatsappUrl, cartCount }: Props) {
   );
 
   return (
-    <header className="border-b border-line">
-      <Container className="pt-2 lg:pt-3.5">
+    <header className="border-b-[3px] border-double border-text lg:border-b lg:border-solid lg:border-line">
+      <Container className="hidden pt-3.5 lg:block">
         {/* Desktop: three columns, double rule under them. */}
-        <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-8 gap-y-2 border-b-[3px] border-double border-text pb-3 lg:grid">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-8 gap-y-2 border-b-[3px] border-double border-text pb-3 lg:grid">
           <nav aria-label={copy.header.mainNavStart} className="flex flex-wrap gap-x-6.5 justify-self-start">
             {navStart.map((item) => (
               <NavLink key={item.href} href={item.href} className={desktopLink} currentClassName="border-gold">
@@ -74,17 +74,17 @@ export function HeaderBar({ phone, whatsappUrl, cartCount }: Props) {
             <CartLink count={cartCount} className="text-nav" />
           </nav>
         </div>
-
-        {/* Mobile: menu button on the right, logo, search, cart. */}
-        <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-1 border-b-[3px] border-double border-text pb-2 lg:hidden">
-          <MobileMenu phone={phone} whatsappUrl={whatsappUrl} openLabel={copy.header.openMenu}>
-            <Menu aria-hidden="true" className="size-6.5" />
-          </MobileMenu>
-          <Logo size="mobile" />
-          {searchToggle}
-          <CartLink count={cartCount} className="text-base" />
-        </div>
       </Container>
+
+      {/* Mobile: menu button on the right, logo, search, cart; full-width double rule. */}
+      <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-1 px-3 py-2 lg:hidden">
+        <MobileMenu phone={phone} whatsappUrl={whatsappUrl} openLabel={copy.header.openMenu}>
+          <Menu aria-hidden="true" className="size-6.5" />
+        </MobileMenu>
+        <Logo size="mobile" />
+        {searchToggle}
+        <CartLink count={cartCount} className="text-base" />
+      </div>
 
       {/* Search field under the header; Enter goes to /search?q= (spec 3.2). */}
       <div id={searchId} hidden={!searchOpen} className="border-t border-line bg-surface">

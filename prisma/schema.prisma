@@ -190,9 +190,9 @@ model Shiur {
   date           DateTime @db.Date
   afterSunset    Boolean  @default(false) // spec 2.1: Hebrew date moves one day forward
   kolHalashonUrl String   @unique
+  reference      String? // e.g. "סימן י״ח" (spec 4.3, 6.5)
   durationMin    Int?
   description    String?
-  featured       Boolean  @default(false)
   published      Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

@@ -27,7 +27,11 @@ src/
   lib/hebrew-date.ts       # תאריך עברי: מלא, מקוצר, דשבורד (2.1)
   lib/format.ts            # מחיר מאגורות, טלפון, משך שיעור (2.1)
   lib/copy.ts              # כל הטקסטים שמוצגים לגולש ולמזכירה, במקום אחד (2.2)
-  components/
+  lib/fonts.ts             # הגופנים המקומיים (next/font/local), במקום אחד. הקבצים ב-src/fonts/
+  lib/settings.ts          # הגדרות לאתר הציבורי ("use cache", תגית settings) והשנה העברית
+  lib/whatsapp.ts          # קישורי wa.me לשיחה ולשיתוף (3.4, 3.5)
+  components/ui/           # רכיבי בסיס ותוכן משותפים (רשימה ושיוך למשימות: docs/components.md)
+  components/site/         # כותרת עליונה, מגירה בנייד, תחתית, לוגו, ניווט
 prisma/schema.prisma  prisma/migrations/  prisma/seed.ts
 netlify/functions/         # משימות מתוזמנות (שחרור שמירות מלאי, ניקוי יומן)
 scripts/                   # admin:reset-password, admin:reset-2fa

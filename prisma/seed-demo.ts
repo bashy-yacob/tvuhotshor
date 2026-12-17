@@ -149,9 +149,9 @@ async function main() {
       title: `${DEMO} שיעור לדוגמה ${i}`,
       date,
       afterSunset: i === 3,
+      reference: i % 2 === 1 ? `${DEMO} סימן ${i}` : null,
       durationMin: i % 3 === 0 ? null : 30 + i * 5,
       description: i % 2 === 0 ? `${DEMO} תיאור קצר של השיעור.` : null,
-      featured: i === 8,
       published: i !== 2,
     };
     const kolHalashonUrl = `https://www.kolhalashon.com/demo-shiur-${i}`;

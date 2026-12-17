@@ -21,3 +21,5 @@ Thumbs.db
 next-env.d.ts
 # prisma generated client
 /src/generated/
+# screenshots (kept locally, per task)
+/screenshots/

@@ -5,3 +5,8 @@ import { cn } from "./cn";
 export function Container({ className, ...props }: ComponentPropsWithoutRef<"div">) {
   return <div className={cn("mx-auto w-full max-w-content px-5 sm:px-6", className)} {...props} />;
 }
+
+/** Reading column, 720px max (articles, about, legal pages). */
+export function ReadingColumn({ className, ...props }: ComponentPropsWithoutRef<"div">) {
+  return <div className={cn("mx-auto w-full max-w-reading", className)} {...props} />;
+}
