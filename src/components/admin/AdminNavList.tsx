@@ -15,7 +15,7 @@ export function AdminNavList({ counts, onNavigate }: { counts: AdminCounts; onNa
         const current = isAdminCurrent(pathname, item.href);
         const count = item.counter ? counts[item.counter] : 0;
         return (
-          <li key={item.href}>
+          <li key={item.href} className={cn(item.separated && "mt-2.5 border-t border-line pt-2.5")}>
             <Link
               href={item.href}
               onClick={onNavigate}

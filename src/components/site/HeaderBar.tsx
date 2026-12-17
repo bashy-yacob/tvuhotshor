@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu, Search, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Container } from "@/components/ui/Container";
 import { copy } from "@/lib/copy";
 import { CartLink } from "./CartLink";
@@ -18,12 +18,31 @@ const desktopLink =
 const iconButton =
   "inline-flex size-touch items-center justify-center bg-transparent text-text cursor-pointer";
 
-/** spec 3.2 (desktop, from 1024px) and 3.3 (mobile). Not sticky. */
+/**
+ * spec 3.2 (desktop, from 1024px) and 3.3 (mobile). Sticky, on mobile too.
+ * Its height is published as --site-header-h, so in-page links (and Tab focus)
+ * stop below it instead of under it (see globals.css).
+ */
 export function HeaderBar({ phone, whatsappUrl, cartCount }: Props) {
   const [searchOpen, setSearchOpen] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const searchId = useId();
   const inputId = useId();
+  const header = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--site-header-h", `${el.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--site-header-h");
+    };
+  }, []);
 
   function toggleSearch(button: HTMLButtonElement) {
     opener.current = button;
@@ -52,7 +71,7 @@ export function HeaderBar({ phone, whatsappUrl, cartCount }: Props) {
   );
 
   return (
-    <header className="border-b-[3px] border-double border-text lg:border-b lg:border-solid lg:border-line">
+    <header ref={header} className="sticky top-0 z-40 border-b-[3px] border-double border-text bg-bg lg:border-b lg:border-solid lg:border-line">
       <Container className="hidden pt-3.5 lg:block">
         {/* Desktop: three columns, double rule under them. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-8 gap-y-2 border-b-[3px] border-double border-text pb-3 lg:grid">

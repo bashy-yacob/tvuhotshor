@@ -14,7 +14,7 @@
 
 | רכיב | משימה | קובץ | הערות |
 | --- | --- | --- | --- |
-| SiteHeader | 0.4, נבנה | `components/site/SiteHeader.tsx`, `HeaderBar.tsx` | לא דביקה (3.2), אף שבסקיצה היא דביקה |
+| SiteHeader | 0.4, נבנה | `components/site/SiteHeader.tsx`, `HeaderBar.tsx` | דביקה, גם בנייד (3.2). קישורים לעוגנים נעצרים מתחתיה |
 | MobileHeader + MobileDrawer | 0.4, נבנה | `components/site/HeaderBar.tsx`, `MobileMenu.tsx` | המגירה כוללת "בית", וואטסאפ וטלפון (3.3) |
 | Logo | 0.4, נבנה | `components/site/Logo.tsx` | בפוטר הלוגו הוא טקסט בתוך SiteFooter |
 | SiteFooter | 0.4, נבנה | `components/site/SiteFooter.tsx` | כתובת, "תקנון" ו"מדיניות פרטיות" בנפרד (3.4) |

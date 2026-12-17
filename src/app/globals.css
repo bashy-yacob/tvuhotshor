@@ -72,6 +72,9 @@
 @layer base {
   html {
     background-color: var(--color-bg);
+    /* spec 3.2: the header is sticky. Anchors and focused elements stop below it.
+       --site-header-h is set by HeaderBar; pages without the site header get 0. */
+    scroll-padding-top: calc(var(--site-header-h, 0px) + 8px);
   }
   body {
     background-color: var(--color-bg);
