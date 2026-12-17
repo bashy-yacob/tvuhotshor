@@ -21,6 +21,9 @@
   --color-cover-gold: #d9be82; /* logo on dark */
   --color-line: #d9cbae; /* list rules */
   --color-focus: #b8893a;
+  --color-error: #9b1c1c; /* field errors, error notices, delete */
+  --color-error-bg: #f8e5e2;
+  --color-success: #2f5a2e; /* "saved" in the dashboard */
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -30,13 +33,18 @@
   --text-sm: 15px; /* credit line, meta */
   --text-md: 16px; /* kickers, footer bottom row */
   --text-nav-footer: 17px;
+  --text-label: 17px; /* form labels */
   --text-base: 18px; /* body (spec 2.3: 18px minimum) */
   --text-nav: 20px; /* header menu */
   --text-lead: 20px; /* page lead line */
   --text-tab: 21px; /* filter tabs */
   --text-h2: clamp(32px, 5vw, 44px); /* section headings */
   --text-page-title: clamp(34px, 6vw, 54px); /* PageHead H1 */
+  --text-admin-nav: 19px; /* dashboard sidebar */
   --text-drawer: 24px; /* mobile drawer links */
+  --text-panel-title: 24px; /* dashboard panel H2 */
+  --text-otp: 26px; /* one digit of the login code */
+  --text-admin-title: 34px; /* dashboard screen H1 */
   --text-logo-mobile: 26px;
   --text-logo-footer: 34px;
   --text-logo: 36px;

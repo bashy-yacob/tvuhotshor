@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:demo": "tsx prisma/seed-demo.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "admin:reset-password": "tsx scripts/admin-reset-password.ts",
+    "admin:reset-2fa": "tsx scripts/admin-reset-2fa.ts"
   },
   "dependencies": {
     "@hebcal/core": "^6.17.1",
