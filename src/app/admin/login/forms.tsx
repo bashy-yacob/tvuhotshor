@@ -70,7 +70,7 @@ export type LoginStepName = "password" | "code" | "signedIn";
  * The whole login flow in one client component, so its state survives the refresh that
  * follows a server action setting cookies: the backup codes stay on screen until "continue".
  */
-export function LoginFlow({ step }: { step: LoginStepName }) {
+export function LoginFlow({ step, notice }: { step: LoginStepName; notice?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<"email" | "backup">("email");
   const [emailState, emailAction, emailPending] = useActionState<FormState, FormData>(verifyCodeAction, {});
@@ -85,6 +85,8 @@ export function LoginFlow({ step }: { step: LoginStepName }) {
   if (step === "signedIn") return null;
   if (step === "password") return <PasswordForm />;
   const state = mode === "email" ? emailState : backupState;
+  // Until a code is tried, show the message from the password step (the email failed).
+  const error = state.error ?? (mode === "email" ? notice : undefined);
 
   return (
     <div className="flex flex-col gap-5">
@@ -92,12 +94,12 @@ export function LoginFlow({ step }: { step: LoginStepName }) {
         <form action={emailAction} className="flex flex-col gap-5">
           <h1 className={title}>{t.codeTitle}</h1>
           <p id="code-hint" className="m-0">{t.codeHint}</p>
-          {state.error && <Notice tone="error" id="code-error">{state.error}</Notice>}
+          {error && <Notice tone="error" id="code-error">{error}</Notice>}
           <OtpInput
             name="code"
             digitLabel={t.codeDigit}
             invalid={!!state.error}
-            describedBy={state.error ? "code-error" : "code-hint"}
+            describedBy={error ? "code-error" : "code-hint"}
             autoFocus
           />
           <RememberBox />

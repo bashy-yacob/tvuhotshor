@@ -96,14 +96,17 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   }
 
   const code = await issueEmailCode(user.id);
+  let sent = true;
   try {
     await sendEmail({ to: user.email, subject: copy.authEmail.codeSubject, text: copy.authEmail.codeBody(code) });
   } catch (error) {
     console.error("Login code email failed", error);
-    return { error: copy.auth.unexpected };
+    sent = false;
   }
+  // The password was right, so the code screen opens either way: without the email,
+  // a backup code still works (spec 6.1).
   store.set(COOKIE.pending, createPendingToken(user.id), cookieOptions.pending);
-  redirect("/admin/login");
+  redirect(sent ? "/admin/login" : "/admin/login?sent=0");
 }
 
 async function finishSecondStep(userId: string, result: CodeResult, remember: boolean): Promise<FormState> {

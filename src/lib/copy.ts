@@ -54,7 +54,7 @@ export const copy = {
     creditUrl: "https://bashy-yacob.github.io/portfolio/",
     phoneLabel: "טל׳",
   },
-  // spec 6.1. Lines marked "not in spec" were written for 0.5 and need approval.
+  // spec 6.1
   auth: {
     title: "כניסה לניהול",
     email: "דוא\"ל",
@@ -63,26 +63,26 @@ export const copy = {
     wrongCredentials: "הדוא\"ל או הסיסמה שגויים.",
     tooManyAttempts: (minutes: number) => `בוצעו יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${minutes} דקות.`,
     codeTitle: "קוד אימות",
-    codeHint: "שלחנו קוד של 6 ספרות לדוא\"ל שלך. הקוד בתוקף 10 דקות.", // not in spec
+    codeHint: "שלחנו קוד של 6 ספרות לדוא\"ל שלך. הקוד בתוקף 10 דקות.",
     codeDigit: (n: number) => `ספרה ${n}`,
     codeSubmit: "אישור",
     rememberDevice: "לזכור את המחשב הזה ל-30 יום",
     wrongCode: "הקוד שגוי או שתוקפו פג.",
-    useBackupCode: "כניסה עם קוד גיבוי", // not in spec
-    useEmailCode: "כניסה עם הקוד מהדוא\"ל", // not in spec
-    backupCodeLabel: "קוד גיבוי", // not in spec
-    backToPassword: "חזרה למסך הכניסה", // not in spec
-    backupCodesTitle: "קודי גיבוי", // not in spec
+    useBackupCode: "כניסה עם קוד גיבוי",
+    useEmailCode: "כניסה עם הקוד מהדוא\"ל",
+    backupCodeLabel: "קוד גיבוי",
+    backToPassword: "חזרה למסך הכניסה",
+    backupCodesTitle: "קודי גיבוי",
     backupCodesIntro:
-      "אלה 10 קודי גיבוי. כל קוד מאפשר כניסה אחת בלי הקוד מהדוא\"ל. הקודים מוצגים פעם אחת בלבד, לכן כדאי להדפיס אותם או להעתיק אותם למקום בטוח.", // not in spec
-    backupCodesDone: "שמרתי את הקודים, להמשך", // not in spec
-    unexpected: "משהו השתבש. אפשר לנסות שוב.", // not in spec
+      "אלה 10 קודי גיבוי. כל קוד מאפשר כניסה אחת בלי הקוד מהדוא\"ל. הקודים מוצגים פעם אחת בלבד, לכן כדאי להדפיס אותם או להעתיק אותם למקום בטוח.",
+    backupCodesDone: "שמרתי את הקודים, להמשך",
+    codeSendFailed: "לא הצלחנו לשלוח את הקוד לדוא\"ל. אפשר לנסות שוב בעוד דקה, או להיכנס עם קוד גיבוי.",
   },
-  // Emails from spec 6.1. Section 7 has no template for these two yet.
+  // spec 7.10 (login code) and 7.11 (account lock)
   authEmail: {
-    codeSubject: "קוד אימות – תבואות שור", // not in spec
-    codeBody: (code: string) => `קוד האימות לכניסה לניהול האתר: ${code}\nהקוד בתוקף 10 דקות.`, // not in spec
-    lockSubject: "החשבון ננעל – תבואות שור", // not in spec
+    codeSubject: "קוד אימות – תבואות שור",
+    codeBody: (code: string) => `קוד האימות לכניסה לניהול האתר: ${code}\nהקוד בתוקף 10 דקות.\n\nאם לא ביקשת קוד, אפשר להתעלם מהמייל הזה.`,
+    lockSubject: "החשבון ננעל – תבואות שור",
     lockBody: "היו 20 ניסיונות כניסה שגויים לחשבון. החשבון ננעל לשעה.",
   },
   // spec 6.0
@@ -114,7 +114,7 @@ export const copy = {
       log: "יומן פעולות",
     },
     dashboardPlaceholder: "[לוח הבית נבנה במשימה 1.13]",
-    notFound: "המסך הזה עוד לא קיים.", // not in spec
+    notFound: "המסך הזה עוד לא קיים.", // TODO: למחוק לפני העלייה
     pagination: {
       label: "מעבר בין עמודים",
       prev: "הקודם",
