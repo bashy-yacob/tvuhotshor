@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+# next.js
+.next/
+out/
+# env and secrets
+.env
+.env.*
+!.env.example
+# local storage in development
+uploads/
+storage-local/
+# logs and os files
+*.log
+.DS_Store
+Thumbs.db
+# netlify
+.netlify/
+# typescript
+*.tsbuildinfo
+next-env.d.ts
