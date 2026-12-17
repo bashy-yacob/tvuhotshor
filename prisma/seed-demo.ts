@@ -190,6 +190,12 @@ async function main() {
     await prisma.article.upsert({ where: { slug: a.slug }, create: { ...data, slug: a.slug }, update: data });
   }
 
+  // Fake contact details so the header drawer and footer show something locally.
+  await prisma.siteSettings.update({
+    where: { id: 1 },
+    data: { phone: "030000000", whatsapp: "0500000000", email: "demo@example.com", address: `${DEMO} עיר` },
+  });
+
   const counts = {
     media: await prisma.media.count(),
     series: await prisma.series.count(),

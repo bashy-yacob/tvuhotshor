@@ -1,3 +1,92 @@
 @import "tailwindcss";
 
-/* Design tokens and local fonts are added in build-plan task 0.4. */
+/*
+ * Design tokens: the only place colors, fonts, type sizes, widths and radii are set
+ * (spec 2.3, zaidy-site-design). Tailwind's default palette, fonts, sizes and radii
+ * are cleared, so a component can only use these tokens.
+ * Fonts themselves are loaded in src/lib/fonts.ts.
+ */
+@theme {
+  --color-*: initial;
+  --color-bg: #f6efe0; /* page background */
+  --color-surface: #ece1ca; /* secondary bands */
+  --color-paper: #fbf7ee; /* book tiles, inputs */
+  --color-text: #2b211c;
+  --color-muted: #665648;
+  --color-accent: #7b1f2a; /* burgundy: site name, focus headings, primary button */
+  --color-on-accent: #fbf6ec;
+  --color-gold: #7a5c20; /* small kickers, series, categories */
+  --color-dark: #4a1219; /* footer, shiurim band */
+  --color-on-dark: #e9d9b8;
+  --color-cover-gold: #d9be82; /* logo on dark */
+  --color-line: #d9cbae; /* list rules */
+  --color-focus: #b8893a;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --text-*: initial;
+  --text-2xs: 12px; /* mobile logo subtitle */
+  --text-xs: 14px; /* desktop logo subtitle */
+  --text-sm: 15px; /* credit line, meta */
+  --text-md: 16px; /* kickers, footer bottom row */
+  --text-nav-footer: 17px;
+  --text-base: 18px; /* body (spec 2.3: 18px minimum) */
+  --text-nav: 20px; /* header menu */
+  --text-drawer: 24px; /* mobile drawer links */
+  --text-logo-mobile: 26px;
+  --text-logo-footer: 34px;
+  --text-logo: 36px;
+  --text-footer-mark-mobile: 110px; /* faded name in the footer */
+  --text-footer-mark: 230px;
+
+  --container-content: 1200px; /* spec 2.3: max content width */
+  --container-reading: 720px;
+
+  --radius-*: initial;
+  --radius-btn: 2px; /* square, or nearly square, corners */
+
+  --spacing-touch: 44px; /* spec 2.3: every tap target */
+  --spacing-btn: 52px; /* spec 2.3: primary button height */
+}
+
+/* Font families, mapped from the CSS variables set by next/font in src/lib/fonts.ts. */
+@theme inline {
+  --font-*: initial;
+  --font-title: var(--font-rashi), serif; /* logo and the main H1 only */
+  --font-heading: var(--font-frank), serif; /* headings, menu, kickers */
+  --font-body: var(--font-assistant), sans-serif; /* body text */
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+  }
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: 1.6;
+  }
+  a {
+    color: inherit;
+  }
+  /* spec 2.5: gold focus ring, 3px. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* spec 2.5: prefers-reduced-motion cancels every transition. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  dialog::backdrop {
+    background: transparent;
+  }
+}
