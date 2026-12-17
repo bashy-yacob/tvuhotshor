@@ -10,6 +10,9 @@ import {
   CategoryType,
   MediaKind,
 } from "../src/generated/prisma/client";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { COVER_HEIGHT, COVER_WIDTH, demoCoverJpeg } from "./demo-cover";
 import { createSeedClient, tiptapDoc } from "./seed-client";
 
 // ---- Safety guard: refuse to run anywhere but a local database. ----
@@ -42,21 +45,26 @@ async function categoryId(type: CategoryType, slug: string): Promise<string> {
 }
 
 async function main() {
-  // Media rows only (no files yet; storage arrives in task 0.3).
+  // Demo covers: the "cover without an image" of spec 2.4, one per demo book, so pages
+  // that show covers are not broken. Written where the local storage driver serves
+  // the public "media" bucket (src/lib/storage.ts); with another driver only the rows are made.
+  const coverTitles = [`${DEMO} ספר לדוגמה א`, `${DEMO} ספר לדוגמה ב`, `${DEMO} ספר לדוגמה ג`, `${DEMO} קונטרס לדוגמה`];
+  const writeFiles = (process.env.STORAGE_DRIVER ?? "local") === "local";
+  if (!writeFiles) console.log(`STORAGE_DRIVER=${process.env.STORAGE_DRIVER}: demo cover files not written.`);
   const covers: string[] = [];
-  for (let i = 1; i <= 4; i++) {
+  for (const [index, title] of coverTitles.entries()) {
+    const key = `demo/cover-${index + 1}.jpg`;
+    const jpeg = await demoCoverJpeg(title);
+    if (writeFiles) {
+      const file = path.join(process.cwd(), "public", "uploads", "media", ...key.split("/"));
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, jpeg);
+    }
+    const file = { mimeType: "image/jpeg", sizeBytes: jpeg.byteLength, width: COVER_WIDTH, height: COVER_HEIGHT };
     const m = await prisma.media.upsert({
-      where: { path: `demo/cover-${i}.jpg` },
-      create: {
-        kind: MediaKind.IMAGE,
-        path: `demo/cover-${i}.jpg`,
-        mimeType: "image/jpeg",
-        sizeBytes: 1,
-        width: 600,
-        height: 900,
-        alt: `${DEMO} כריכה ${i}`,
-      },
-      update: {},
+      where: { path: key },
+      create: { kind: MediaKind.IMAGE, path: key, ...file, alt: `${DEMO} כריכה ${index + 1}` },
+      update: file,
     });
     covers.push(m.id);
   }

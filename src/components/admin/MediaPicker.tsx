@@ -22,10 +22,14 @@ type Props = {
  * An image field in a dashboard form (spec 6.11): opens the same media library,
  * to choose an image or upload a new one. The form submits only the media id.
  */
+const SEARCH_DELAY_MS = 300;
+
 export function MediaPicker({ name, label, value, onChange, error }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  // The search runs 300ms after the last keystroke, not on every one.
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ items: MediaItem[]; total: number; pageSize: number }>();
   const [loading, startLoad] = useTransition();
@@ -40,9 +44,14 @@ export function MediaPicker({ name, label, value, onChange, error }: Props) {
   }, [open]);
 
   useEffect(() => {
+    const timer = setTimeout(() => setQuery(q), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  useEffect(() => {
     if (!open) return;
-    startLoad(async () => setResult(await listImagesForPicker(q, page)));
-  }, [open, q, page]);
+    startLoad(async () => setResult(await listImagesForPicker(query, page)));
+  }, [open, query, page]);
 
   function choose(item: MediaItem) {
     onChange(item);
