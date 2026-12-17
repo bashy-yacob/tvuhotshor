@@ -182,6 +182,8 @@ export const copy = {
       homeHeroBg: "דף הבית (רקע הפתיח)",
       about: "עמוד אודות",
       approbation: "הסכמה בעמוד אודות",
+      // spec 4.2: an image placed inside the biography
+      aboutBio: "אודות (ביוגרפיה)",
     },
     // MediaPicker: the image field in a form (6.11: "מכל שדה תמונה בטפסים נפתחת אותה ספרייה")
     pick: "בחירת תמונה",
@@ -239,6 +241,48 @@ export const copy = {
       chooseThis: "בחירת התמונה",
     },
     filter: "הצגה",
+  },
+  // spec 6.7 (the editor), 4.2 (images in the biography). Button names follow 6.7; the rest is not worded in the spec.
+  richText: {
+    labels: {
+      articleBody: "גוף המאמר",
+      bookDescription: "תיאור הספר",
+      bio: "הביוגרפיה",
+    },
+    toolbar: {
+      label: "עיצוב הטקסט",
+      h2: "כותרת משנה",
+      h3: "כותרת משנה קטנה",
+      bold: "מודגש",
+      italic: "נטוי",
+      orderedList: "רשימה ממוספרת",
+      bulletList: "רשימת תבליטים",
+      blockquote: "ציטוט",
+      link: "קישור",
+      // spec 4.2 (approved wording)
+      image: "הוספת תמונה",
+    },
+    link: {
+      title: "קישור",
+      href: "כתובת הקישור",
+      hint: "כתובת שמתחילה ב-https://, mailto: או tel:, או עמוד באתר שמתחיל ב-/",
+      save: "שמירת הקישור",
+      remove: "הסרת הקישור",
+      cancel: "ביטול",
+      invalid: "כתובת הקישור לא תקינה. לדוגמה: https://example.com",
+    },
+    image: {
+      settings: "הגדרות התמונה",
+      caption: "כיתוב",
+      captionHint: "רשות, עד 120 תווים",
+      size: "גודל",
+      // spec 4.2 (approved wording)
+      half: "חצי רוחב",
+      full: "רוחב מלא",
+      remove: "הסרת התמונה מהטקסט",
+      missing: "התמונה לא נמצאה בספרייה",
+      tooMany: (n: number) => `אפשר לשלב עד ${n} תמונות בביוגרפיה`,
+    },
   },
   // spec 6.12
   settings: {

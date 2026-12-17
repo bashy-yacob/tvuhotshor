@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { publicUrl } from "@/lib/storage";
 import { formatDateAdmin } from "@/lib/hebrew-date";
 import { MAX_IMAGE_WIDTH, type FolderFilter, type ImageMime, type MediaUse } from "@/lib/validation/media";
+import { richTextMediaIds } from "@/lib/validation/rich-text";
 
 export class InvalidImageError extends Error {}
 
@@ -54,12 +55,14 @@ export type MediaItem = { id: string; path: string; src: string; alt: string; wi
 /**
  * The usage filter of 6.11, as a database condition. A category's image counts under books or
  * articles by the category's type. Book PDFs are not images, but "unused" still checks them.
+ * Images inside the biography (4.2) have no foreign key: their ids are read from the about page.
  */
-const USE_WHERE: Record<Exclude<MediaUse, "all">, Prisma.MediaWhereInput> = {
+function whereForUse(use: Exclude<MediaUse, "all">, bioIds: string[]): Prisma.MediaWhereInput {
+  const where: Record<Exclude<MediaUse, "all">, Prisma.MediaWhereInput> = {
   books: { OR: [{ bookCovers: { some: {} } }, { bookImages: { some: {} } }, { categories: { some: { type: "BOOKS" } } }] },
   articles: { OR: [{ articleCovers: { some: {} } }, { categories: { some: { type: "ARTICLES" } } }] },
   home: { OR: [{ homeHeroImages: { some: {} } }, { homeHeroBgImages: { some: {} } }] },
-  about: { OR: [{ aboutPageImages: { some: {} } }, { approbationImages: { some: {} } }] },
+  about: { OR: [{ aboutPageImages: { some: {} } }, { approbationImages: { some: {} } }, { id: { in: bioIds } }] },
   settings: { settingsAllBooks: { some: {} } },
   unused: {
     bookCovers: { none: {} },
@@ -72,23 +75,35 @@ const USE_WHERE: Record<Exclude<MediaUse, "all">, Prisma.MediaWhereInput> = {
     aboutPageImages: { none: {} },
     approbationImages: { none: {} },
     settingsAllBooks: { none: {} },
+    id: { notIn: bioIds },
   },
-};
+  };
+  return where[use];
+}
 
-export function libraryWhere({ q, folder, use }: { q?: string; folder: FolderFilter; use: MediaUse }): Prisma.MediaWhereInput {
+/** The images placed inside the biography on the about page (4.2), from its rich-text JSON. */
+export async function bioMediaIds(): Promise<string[]> {
+  const about = await db.aboutPage.findUnique({ where: { id: 1 }, select: { bio: true } });
+  return richTextMediaIds(about?.bio);
+}
+
+type WhereArgs = { q?: string; folder: FolderFilter; use: MediaUse; bioIds?: string[] };
+
+export function libraryWhere({ q, folder, use, bioIds = [] }: WhereArgs): Prisma.MediaWhereInput {
   return {
     kind: "IMAGE",
     isPrivate: false,
     ...(q ? { alt: { contains: q, mode: "insensitive" } } : {}),
     ...(folder === "none" ? { folderId: null } : typeof folder === "object" ? { folderId: folder.id } : {}),
-    ...(use === "all" ? {} : { AND: [USE_WHERE[use]] }),
+    ...(use === "all" ? {} : { AND: [whereForUse(use, bioIds)] }),
   };
 }
 
 type ListArgs = { q?: string; page: number; pageSize: number; folder?: FolderFilter; use?: MediaUse };
 
 export async function listImages({ q, page, pageSize, folder = "all", use = "all" }: ListArgs) {
-  const where = libraryWhere({ q, folder, use });
+  const bioIds = use === "about" || use === "unused" ? await bioMediaIds() : [];
+  const where = libraryWhere({ q, folder, use, bioIds });
   const [total, rows] = await Promise.all([
     db.media.count({ where }),
     db.media.findMany({
@@ -148,6 +163,7 @@ export async function mediaUsage(id: string): Promise<string[]> {
     },
   });
   if (!m) return [];
+  const inBio = (await bioMediaIds()).includes(id);
   const places = [
     ...(m.settingsAllBooks.length ? [u.settingsAllBooks] : []),
     ...m.bookCovers.map((b) => u.bookCover(b.title)),
@@ -159,6 +175,7 @@ export async function mediaUsage(id: string): Promise<string[]> {
     ...(m.homeHeroBgImages.length ? [u.homeHeroBg] : []),
     ...(m.aboutPageImages.length ? [u.about] : []),
     ...(m.approbationImages.length ? [u.approbation] : []),
+    ...(inBio ? [u.aboutBio] : []),
   ];
   return places;
 }

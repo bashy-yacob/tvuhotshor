@@ -122,6 +122,27 @@ describe("folders and the usage filter (6.11)", () => {
     await db.siteSettings.update({ where: { id: 1 }, data: { allBooksImageId: null } });
   });
 
+  it("an image inside the biography (4.2): used in 'אודות (ביוגרפיה)', under 'about', not 'unused'", async () => {
+    const tag = `ביו${Date.now()}`;
+    const inBio = await image(`${tag} א`);
+    const free = await image(`${tag} ב`);
+    const bio = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "x" }] }, { type: "bioImage", attrs: { mediaId: inBio, caption: null, size: "half" } }] };
+    // The test database has no about page unless a test made one: make it, and remove it after.
+    const existing = await db.aboutPage.findUnique({ where: { id: 1 }, select: { bio: true } });
+    if (existing) await db.aboutPage.update({ where: { id: 1 }, data: { bio } });
+    else await db.aboutPage.create({ data: { id: 1, title: "[בדיקה]", bio } });
+    try {
+      expect(await mediaUsage(inBio)).toEqual([copy.media.usage.aboutBio]);
+      expect(await mediaUsage(free)).toEqual([]);
+      const ids = async (use: "about" | "unused") => (await listImages({ q: tag, page: 1, pageSize: 50, use })).items.map((i) => i.id);
+      expect(await ids("about")).toEqual([inBio]);
+      expect(await ids("unused")).toEqual([free]);
+    } finally {
+      if (existing) await db.aboutPage.update({ where: { id: 1 }, data: { bio: existing.bio ?? {} } });
+      else await db.aboutPage.delete({ where: { id: 1 } });
+    }
+  });
+
   it("reads the filters from a URL, anything unknown falls back to all", () => {
     expect(libraryQuerySchema.parse({ q: " x ", page: "2", use: "books", folder: "none" })).toEqual({ q: "x", page: 2, use: "books", folder: "none" });
     expect(libraryQuerySchema.parse({ q: "", page: "-3", use: "nope", folder: "" })).toEqual({ q: "", page: 1, use: "all", folder: "all" });
