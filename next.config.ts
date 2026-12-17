@@ -2,6 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Explicit on purpose (spec 6.0): public content uses "use cache" + cacheTag.
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
