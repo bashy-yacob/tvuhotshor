@@ -32,3 +32,43 @@ export function checkImageFile(file: { type: string; size: number }): string | n
   if (file.size > MAX_IMAGE_BYTES) return copy.validation.fileSize(MAX_IMAGE_MB);
   return null;
 }
+
+/** [ברירת מחדל] folder names: 1 to 60 characters (6.11). */
+export const FOLDER_NAME_MAX = 60;
+export const folderNameSchema = z
+  .string()
+  .trim()
+  .min(1, copy.validation.required(copy.media.folders.name))
+  .max(FOLDER_NAME_MAX, copy.validation.tooLong(copy.media.folders.name, FOLDER_NAME_MAX));
+
+/** The usage filter of 6.11. */
+export const MEDIA_USES = ["all", "books", "articles", "home", "about", "settings", "unused"] as const;
+export type MediaUse = (typeof MEDIA_USES)[number];
+
+/** Which folder is open: all images, those without a folder, or one folder (by id). */
+export type FolderFilter = "all" | "none" | { id: string };
+
+/** The library's filters, from a URL or from the picker. Anything unknown falls back to "all". */
+export const libraryQuerySchema = z.object({
+  q: z.string().trim().max(100).catch(""),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  use: z.enum(MEDIA_USES).catch("all"),
+  folder: z
+    .string()
+    .trim()
+    .max(40)
+    .catch("")
+    .transform((v): FolderFilter => (v === "" || v === "all" ? "all" : v === "none" ? "none" : { id: v })),
+});
+export type LibraryQuery = z.infer<typeof libraryQuerySchema>;
+
+/** The folder as it goes back into a URL or a form. */
+export function folderParam(folder: FolderFilter): string {
+  return typeof folder === "string" ? folder : folder.id;
+}
+
+/** Ids of images to move: at most one page of the library. */
+export const moveSchema = z.object({
+  ids: z.array(mediaIdSchema).min(1).max(25),
+  folderId: mediaIdSchema.nullable(),
+});

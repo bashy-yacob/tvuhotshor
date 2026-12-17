@@ -20,7 +20,13 @@ let counter = 0;
  * Choose or drop images, write the alt text of each (required, spec 2.4), then upload them.
  * Each image is scaled in the browser and sent on its own, so one failure does not stop the rest.
  */
-export function ImageUploader({ onUploaded }: { onUploaded: (item: MediaItem) => void }) {
+type Props = {
+  onUploaded: (item: MediaItem) => void;
+  /** 6.11: the folder that is open; null = no folder. */
+  folderId?: string | null;
+};
+
+export function ImageUploader({ onUploaded, folderId = null }: Props) {
   const [pending, setPending] = useState<Pending[]>([]);
   const [dropError, setDropError] = useState<string>();
   const [formError, setFormError] = useState<string>();
@@ -82,6 +88,7 @@ export function ImageUploader({ onUploaded }: { onUploaded: (item: MediaItem) =>
       for (const p of checked) {
         const data = new FormData();
         data.set("alt", p.alt);
+        data.set("folderId", folderId ?? "");
         data.set("file", await scaleImageForUpload(p.file));
         const result = await uploadImage(data);
         if (result.ok && result.item) {

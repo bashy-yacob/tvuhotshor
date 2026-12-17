@@ -2,7 +2,6 @@
 // Media library (spec 2.4, 6.11). Upload, alt text, delete (blocked while the image is in use),
 // and the list for MediaPicker. requireAdmin first in every action; every write is audited.
 import { randomBytes } from "node:crypto";
-import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { failed, failedWith, succeeded, type FormResult } from "@/lib/admin/form-result";
 import { audit } from "@/lib/audit";
@@ -10,9 +9,20 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { refreshPublic } from "@/lib/cache";
 import { copy } from "@/lib/copy";
 import { db } from "@/lib/db";
-import { InvalidImageError, listImages, mediaSrc, mediaUsage, processImage, type MediaItem } from "@/lib/media";
+import {
+  getImageDetails,
+  InvalidImageError,
+  listFolders,
+  listImages,
+  mediaSrc,
+  mediaUsage,
+  processImage,
+  type MediaDetails,
+  type MediaFolderItem,
+  type MediaItem,
+} from "@/lib/media";
 import { putFile, removeFile } from "@/lib/storage";
-import { altSchema, MAX_IMAGE_MB, MAX_UPLOAD_BYTES, mediaIdSchema } from "@/lib/validation/media";
+import { altSchema, libraryQuerySchema, MAX_IMAGE_MB, MAX_UPLOAD_BYTES, mediaIdSchema } from "@/lib/validation/media";
 
 export type UploadResult = FormResult & { item?: MediaItem };
 
@@ -34,6 +44,12 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
     return failedWith(copy.validation.serverError);
   }
 
+  // 6.11: the upload goes into the folder that is open; "all" or "none" means no folder.
+  const folderField = mediaIdSchema.safeParse(formData.get("folderId") ?? "");
+  const folder = folderField.success
+    ? await db.mediaFolder.findUnique({ where: { id: folderField.data }, select: { id: true, name: true } })
+    : null;
+
   // Our own key, never the file name (lib/storage.ts).
   const path = `images/${randomBytes(12).toString("hex")}.${image.ext}`;
   try {
@@ -46,10 +62,25 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
   try {
     const row = await db.$transaction(async (tx) => {
       const created = await tx.media.create({
-        data: { kind: "IMAGE", path, mimeType: image.mime, sizeBytes: image.data.length, width: image.width, height: image.height, alt: alt.data },
+        data: {
+          kind: "IMAGE",
+          path,
+          mimeType: image.mime,
+          sizeBytes: image.data.length,
+          width: image.width,
+          height: image.height,
+          alt: alt.data,
+          folderId: folder?.id ?? null,
+        },
       });
       await audit(
-        { userId: user.id, action: "create", entity: "Media", entityId: created.id, after: { alt: created.alt, path, width: image.width, height: image.height } },
+        {
+          userId: user.id,
+          action: "create",
+          entity: "Media",
+          entityId: created.id,
+          after: { alt: created.alt, path, width: image.width, height: image.height, folder: folder?.name ?? null },
+        },
         tx,
       );
       return created;
@@ -114,13 +145,23 @@ export async function deleteImage(id: string): Promise<FormResult> {
   return succeeded();
 }
 
-const pickerQuery = z.object({ q: z.string().trim().max(100).catch(""), page: z.number().int().min(1).max(1000).catch(1) });
+export type PickerData = { items: MediaItem[]; total: number; pageSize: number; folders: MediaFolderItem[] };
 
-/** The images for MediaPicker: 24 at a time, newest first, with search by alt text. */
-export async function listImagesForPicker(q: string, page: number): Promise<{ items: MediaItem[]; total: number; pageSize: number }> {
+/** The images for MediaPicker: 24 at a time, newest first, with the same folders, filter and search as the library (6.11). */
+export async function listImagesForPicker(input: { q: string; page: number; folder: string; use: string }): Promise<PickerData> {
   await requireAdmin();
-  const query = pickerQuery.parse({ q, page });
+  const query = libraryQuerySchema.parse(input);
   const pageSize = 24;
-  const { items, total } = await listImages({ q: query.q || undefined, page: query.page, pageSize });
-  return { items, total, pageSize };
+  const [{ items, total }, folders] = await Promise.all([
+    listImages({ q: query.q || undefined, page: query.page, pageSize, folder: query.folder, use: query.use }),
+    listFolders(),
+  ]);
+  return { items, total, pageSize, folders };
+}
+
+/** The enlarged view (6.11). */
+export async function imageDetails(id: string): Promise<MediaDetails | null> {
+  await requireAdmin();
+  const parsed = mediaIdSchema.safeParse(id);
+  return parsed.success ? getImageDetails(parsed.data) : null;
 }

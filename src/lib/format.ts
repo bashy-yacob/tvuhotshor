@@ -48,3 +48,10 @@ export function formatDuration(minutes: number): string {
   }
   return `${minutes} ${copy.format.minutes}`;
 }
+
+/** File size for the dashboard: "350KB", "1.2MB" (the unit style of the spec 9 messages). */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}KB`;
+  const mb = bytes / (1024 * 1024);
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)}MB`;
+}

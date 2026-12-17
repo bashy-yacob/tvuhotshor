@@ -5,7 +5,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { copy } from "@/lib/copy";
 import { db } from "@/lib/db";
 import { publicUrl } from "@/lib/storage";
-import { MAX_IMAGE_WIDTH, type ImageMime } from "@/lib/validation/media";
+import { formatDateAdmin } from "@/lib/hebrew-date";
+import { MAX_IMAGE_WIDTH, type FolderFilter, type ImageMime, type MediaUse } from "@/lib/validation/media";
 
 export class InvalidImageError extends Error {}
 
@@ -50,23 +51,74 @@ export function mediaSrc(path: string): string {
 
 export type MediaItem = { id: string; path: string; src: string; alt: string; width: number | null; height: number | null };
 
-export async function listImages({ q, page, pageSize }: { q?: string; page: number; pageSize: number }) {
-  const where: Prisma.MediaWhereInput = {
+/**
+ * The usage filter of 6.11, as a database condition. A category's image counts under books or
+ * articles by the category's type. Book PDFs are not images, but "unused" still checks them.
+ */
+const USE_WHERE: Record<Exclude<MediaUse, "all">, Prisma.MediaWhereInput> = {
+  books: { OR: [{ bookCovers: { some: {} } }, { bookImages: { some: {} } }, { categories: { some: { type: "BOOKS" } } }] },
+  articles: { OR: [{ articleCovers: { some: {} } }, { categories: { some: { type: "ARTICLES" } } }] },
+  home: { OR: [{ homeHeroImages: { some: {} } }, { homeHeroBgImages: { some: {} } }] },
+  about: { OR: [{ aboutPageImages: { some: {} } }, { approbationImages: { some: {} } }] },
+  settings: { settingsAllBooks: { some: {} } },
+  unused: {
+    bookCovers: { none: {} },
+    bookImages: { none: {} },
+    bookPdfFiles: { none: {} },
+    articleCovers: { none: {} },
+    categories: { none: {} },
+    homeHeroImages: { none: {} },
+    homeHeroBgImages: { none: {} },
+    aboutPageImages: { none: {} },
+    approbationImages: { none: {} },
+    settingsAllBooks: { none: {} },
+  },
+};
+
+export function libraryWhere({ q, folder, use }: { q?: string; folder: FolderFilter; use: MediaUse }): Prisma.MediaWhereInput {
+  return {
     kind: "IMAGE",
     isPrivate: false,
     ...(q ? { alt: { contains: q, mode: "insensitive" } } : {}),
+    ...(folder === "none" ? { folderId: null } : typeof folder === "object" ? { folderId: folder.id } : {}),
+    ...(use === "all" ? {} : { AND: [USE_WHERE[use]] }),
   };
+}
+
+type ListArgs = { q?: string; page: number; pageSize: number; folder?: FolderFilter; use?: MediaUse };
+
+export async function listImages({ q, page, pageSize, folder = "all", use = "all" }: ListArgs) {
+  const where = libraryWhere({ q, folder, use });
   const [total, rows] = await Promise.all([
     db.media.count({ where }),
     db.media.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: { id: true, path: true, alt: true, width: true, height: true },
     }),
   ]);
   return { total, items: rows.map((r): MediaItem => ({ ...r, src: mediaSrc(r.path) })) };
+}
+
+export type MediaFolderItem = { id: string; name: string };
+
+export async function listFolders(): Promise<MediaFolderItem[]> {
+  return db.mediaFolder.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } });
+}
+
+export type MediaDetails = MediaItem & { sizeBytes: number; uploaded: string; places: string[] };
+
+/** For the enlarged view (6.11): size, upload date and where the image is used. */
+export async function getImageDetails(id: string): Promise<MediaDetails | null> {
+  const r = await db.media.findFirst({
+    where: { id, kind: "IMAGE", isPrivate: false },
+    select: { id: true, path: true, alt: true, width: true, height: true, sizeBytes: true, createdAt: true },
+  });
+  if (!r) return null;
+  const { createdAt, ...rest } = r;
+  return { ...rest, src: mediaSrc(r.path), uploaded: formatDateAdmin(createdAt), places: await mediaUsage(id) };
 }
 
 export async function getImage(id: string): Promise<MediaItem | null> {

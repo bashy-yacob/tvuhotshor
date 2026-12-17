@@ -5,13 +5,28 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createEmailChangeToken, emailChangeCodeMatches, readEmailChangeToken } from "@/lib/auth/email-change";
 import { copy } from "@/lib/copy";
 import { db } from "@/lib/db";
-import { InvalidImageError, mediaUsage, processImage } from "@/lib/media";
+import { formatBytes } from "@/lib/format";
+import { InvalidImageError, listImages, mediaUsage, processImage } from "@/lib/media";
+import { libraryQuerySchema } from "@/lib/validation/media";
 
 const created: string[] = [];
+const folders: string[] = [];
+const categories: string[] = [];
 afterAll(async () => {
   await db.siteSettings.updateMany({ where: { allBooksImageId: { in: created } }, data: { allBooksImageId: null } });
+  await db.category.deleteMany({ where: { id: { in: categories } } });
   await db.media.deleteMany({ where: { id: { in: created } } });
+  await db.mediaFolder.deleteMany({ where: { id: { in: folders } } });
 });
+
+let n = 0;
+async function image(alt: string, folderId: string | null = null) {
+  const m = await db.media.create({
+    data: { kind: "IMAGE", path: `test/${Date.now()}-${++n}.jpg`, mimeType: "image/jpeg", sizeBytes: 1, alt, folderId },
+  });
+  created.push(m.id);
+  return m.id;
+}
 
 describe("processImage", () => {
   it("scales a wide image to 2000px, keeps the format, drops the metadata", async () => {
@@ -64,5 +79,59 @@ describe("email-change token (6.12)", () => {
     const forged = token.replace("user1", "user2");
     expect(readEmailChangeToken(forged, now)).toBeNull();
     expect(readEmailChangeToken(token, new Date(now.getTime() + 10 * 60_000 + 1))).toBeNull();
+  });
+});
+
+describe("folders and the usage filter (6.11)", () => {
+  it("deleting a folder keeps its images, now without a folder", async () => {
+    const folder = await db.mediaFolder.create({ data: { name: `בדיקה ${Date.now()}` } });
+    folders.push(folder.id);
+    const id = await image("בתוך תיקייה", folder.id);
+    await db.mediaFolder.delete({ where: { id: folder.id } });
+    expect(await db.media.findUnique({ where: { id }, select: { folderId: true } })).toEqual({ folderId: null });
+  });
+
+  it("a folder name is unique", async () => {
+    const name = `כפול ${Date.now()}`;
+    folders.push((await db.mediaFolder.create({ data: { name } })).id);
+    await expect(db.mediaFolder.create({ data: { name } })).rejects.toThrow();
+  });
+
+  it("filters by folder, by usage and by alt text together", async () => {
+    const tag = `סינון${Date.now()}`;
+    const folder = await db.mediaFolder.create({ data: { name: tag } });
+    folders.push(folder.id);
+    const inFolderUsed = await image(`${tag} א`, folder.id);
+    const inFolderFree = await image(`${tag} ב`, folder.id);
+    const noFolderFree = await image(`${tag} ג`);
+    const bookCategoryImage = await image(`${tag} ד`);
+    await db.siteSettings.upsert({ where: { id: 1 }, create: { id: 1, allBooksImageId: inFolderUsed }, update: { allBooksImageId: inFolderUsed } });
+    categories.push(
+      (await db.category.create({ data: { type: "BOOKS", name: tag, slug: `t-${Date.now()}`, imageId: bookCategoryImage } })).id,
+    );
+    const ids = async (args: Parameters<typeof listImages>[0]) => (await listImages(args)).items.map((i) => i.id).sort();
+    const base = { q: tag, page: 1, pageSize: 50 };
+
+    expect(await ids({ ...base, folder: { id: folder.id } })).toEqual([inFolderUsed, inFolderFree].sort());
+    expect(await ids({ ...base, folder: "none" })).toEqual([noFolderFree, bookCategoryImage].sort());
+    expect(await ids({ ...base, use: "settings" })).toEqual([inFolderUsed]);
+    expect(await ids({ ...base, use: "books" })).toEqual([bookCategoryImage]);
+    expect(await ids({ ...base, use: "articles" })).toEqual([]);
+    expect(await ids({ ...base, use: "unused" })).toEqual([inFolderFree, noFolderFree].sort());
+    expect(await ids({ ...base, use: "unused", folder: { id: folder.id } })).toEqual([inFolderFree]);
+    await db.siteSettings.update({ where: { id: 1 }, data: { allBooksImageId: null } });
+  });
+
+  it("reads the filters from a URL, anything unknown falls back to all", () => {
+    expect(libraryQuerySchema.parse({ q: " x ", page: "2", use: "books", folder: "none" })).toEqual({ q: "x", page: 2, use: "books", folder: "none" });
+    expect(libraryQuerySchema.parse({ q: "", page: "-3", use: "nope", folder: "" })).toEqual({ q: "", page: 1, use: "all", folder: "all" });
+    expect(libraryQuerySchema.parse({ q: "", page: "1", use: "all", folder: "abc" }).folder).toEqual({ id: "abc" });
+  });
+
+  it("file size for the enlarged view", () => {
+    expect(formatBytes(500)).toBe("1KB");
+    expect(formatBytes(350 * 1024)).toBe("350KB");
+    expect(formatBytes(1.24 * 1024 * 1024)).toBe("1.2MB");
+    expect(formatBytes(23.6 * 1024 * 1024)).toBe("24MB");
   });
 });

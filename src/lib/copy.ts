@@ -161,7 +161,7 @@ export const copy = {
     alt: "טקסט חלופי",
     altHint: "משפט קצר שמתאר מה רואים בתמונה",
     upload: "העלאה",
-    uploading: "מעלה…",
+    uploading: "מעלים…",
     // The remove button of the upload list: off the list before uploading, not a delete.
     removeFromList: (alt: string) => `הסרת ${alt || "התמונה"} מהרשימה`,
     pendingTitle: "תמונות להעלאה",
@@ -191,6 +191,54 @@ export const copy = {
     pickTitle: "בחירה מספריית המדיה",
     close: "סגירה",
     choose1: (alt: string) => `בחירת התמונה: ${alt}`,
+    // 6.11 (live spec): folders, usage filter, enlarged view. Wording not in the spec unless noted.
+    folders: {
+      title: "תיקיות",
+      label: "תיקייה",
+      all: "הכול",
+      none: "ללא תיקייה",
+      create: "תיקייה חדשה",
+      name: "שם התיקייה",
+      rename: "שינוי שם",
+      renameTitle: "שינוי שם התיקייה",
+      delete: "מחיקת התיקייה",
+      deleteBody: "התמונות שבה לא נמחקות. הן יעברו ל„ללא תיקייה”.",
+      nameTaken: "כבר יש תיקייה בשם הזה",
+      current: (name: string) => `תיקייה: ${name}`,
+    },
+    select: {
+      one: (alt: string) => `סימון: ${alt}`,
+      page: "סימון כל העמוד",
+      count: (n: number) => (n === 1 ? "תמונה אחת נבחרה" : `${n} תמונות נבחרו`),
+      moveTo: "העברה אל",
+      move: "העברה",
+      moved: (n: number) => (n === 1 ? "התמונה הועברה" : `${n} תמונות הועברו`),
+    },
+    use: {
+      label: "שימוש",
+      // spec 6.11: the filter options
+      all: "הכול",
+      books: "ספרים",
+      articles: "מאמרים",
+      home: "דף הבית",
+      about: "אודות",
+      settings: "הגדרות",
+      unused: "לא בשימוש",
+    },
+    details: {
+      open: (alt: string) => `הגדלה: ${alt}`,
+      title: "פרטי התמונה",
+      dimensions: "מידות",
+      dimensionsValue: (w: number, h: number) => `${w}×${h} פיקסלים`,
+      size: "גודל קובץ",
+      uploaded: "תאריך העלאה",
+      usedIn: "בשימוש ב",
+      notUsed: "התמונה לא בשימוש",
+      // spec (approved wording): the choose buttons in the picker
+      choose: "בחירה",
+      chooseThis: "בחירת התמונה",
+    },
+    filter: "הצגה",
   },
   // spec 6.12
   settings: {
@@ -294,7 +342,7 @@ export const copy = {
       backup_codes: "יצירת קודי גיבוי",
       devices_revoked: "ביטול המחשבים הזכורים",
     },
-    entities: { User: "המשתמשת", SiteSettings: "הגדרות", Media: "ספריית מדיה" } as Record<string, string>,
+    entities: { User: "המשתמשת", SiteSettings: "הגדרות", Media: "ספריית מדיה", MediaFolder: "תיקיית מדיה" } as Record<string, string>,
   },
   placeholder: {
     title: "תבואות שור",

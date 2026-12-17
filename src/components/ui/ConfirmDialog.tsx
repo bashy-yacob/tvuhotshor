@@ -10,6 +10,8 @@ type Props = {
   onConfirm: () => void;
   onCancel: () => void;
   pending?: boolean;
+  /** Replaces "אי אפשר לבטל את הפעולה." when the delete has a consequence to explain. */
+  body?: string;
 };
 
 /**
@@ -17,7 +19,7 @@ type Props = {
  * A native modal <dialog>: focus stays inside, Escape cancels. Focus starts on "ביטול",
  * so Enter never deletes by accident.
  */
-export function ConfirmDialog({ open, name, onConfirm, onCancel, pending = false }: Props) {
+export function ConfirmDialog({ open, name, onConfirm, onCancel, pending = false, body }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const f = copy.admin.form;
@@ -46,7 +48,7 @@ export function ConfirmDialog({ open, name, onConfirm, onCancel, pending = false
         <h2 id={titleId} className="m-0 mb-2.5 font-heading text-dialog-title leading-snug">
           {f.deleteTitle(name)}
         </h2>
-        <p className="m-0 mb-6 text-base">{f.deleteBody}</p>
+        <p className="m-0 mb-6 text-base">{body ?? f.deleteBody}</p>
         <div className="flex flex-wrap gap-3">
           <Button variant="danger" onClick={onConfirm} disabled={pending} className="min-w-35">
             {f.delete}

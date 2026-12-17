@@ -129,17 +129,19 @@ model AuditLog {
 // ---------- Media (6.11) ----------
 
 model Media {
-  id        String    @id @default(cuid())
+  id        String       @id @default(cuid())
   kind      MediaKind
-  path      String    @unique
+  path      String       @unique
   mimeType  String
   sizeBytes Int
   width     Int?
   height    Int?
-  alt       String    @default("") // required for images, enforced in Zod
-  isPrivate Boolean   @default(false) // book PDFs = true
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  alt       String       @default("") // required for images, enforced in Zod
+  isPrivate Boolean      @default(false) // book PDFs = true
+  folderId  String? // null = "ללא תיקייה" (6.11)
+  folder    MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   categories        Category[]     @relation("CategoryImage")
   articleCovers     Article[]      @relation("ArticleCover")
@@ -151,6 +153,18 @@ model Media {
   homeHeroBgImages  HomePage[]     @relation("HomeHeroBgImage")
   aboutPageImages   AboutPage[]    @relation("AboutImage")
   approbationImages Approbation[]  @relation("ApprobationImage")
+
+  @@index([folderId])
+}
+
+// Media folders (6.11): one level only. Deleting a folder moves its images to "no folder".
+model MediaFolder {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  media     Media[]
 }
 
 // ---------- Categories and series (6.6) ----------

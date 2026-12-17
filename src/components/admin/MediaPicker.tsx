@@ -2,12 +2,15 @@
 import { X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { listImagesForPicker } from "@/actions/media";
+import { listImagesForPicker, type PickerData } from "@/actions/media";
 import { Button } from "@/components/ui/Button";
-import { TextInput } from "@/components/ui/Field";
+import { cn } from "@/components/ui/cn";
+import { Field, Select, TextInput } from "@/components/ui/Field";
 import { copy } from "@/lib/copy";
 import type { MediaItem } from "@/lib/media";
+import { MEDIA_USES, type MediaUse } from "@/lib/validation/media";
 import { ImageUploader } from "./ImageUploader";
+import { MediaDetailsDialog } from "./MediaDetailsDialog";
 
 type Props = {
   /** Name of the hidden input that carries the media id (empty = no image). */
@@ -31,7 +34,10 @@ export function MediaPicker({ name, label, value, onChange, error }: Props) {
   // The search runs 300ms after the last keystroke, not on every one.
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState<{ items: MediaItem[]; total: number; pageSize: number }>();
+  const [folder, setFolder] = useState("all");
+  const [use, setUse] = useState<MediaUse>("all");
+  const [viewing, setViewing] = useState<MediaItem | null>(null);
+  const [result, setResult] = useState<PickerData>();
   const [loading, startLoad] = useTransition();
   const id = useId();
   const m = copy.media;
@@ -50,13 +56,18 @@ export function MediaPicker({ name, label, value, onChange, error }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    startLoad(async () => setResult(await listImagesForPicker(query, page)));
-  }, [open, query, page]);
+    startLoad(async () => setResult(await listImagesForPicker({ q: query, page, folder, use })));
+  }, [open, query, page, folder, use]);
 
   function choose(item: MediaItem) {
+    setViewing(null);
     onChange(item);
     setOpen(false);
   }
+
+  const filtered = Boolean(query) || folder !== "all" || use !== "all";
+  // An upload goes into the folder chosen here; "all" and "none" mean no folder.
+  const uploadFolder = folder === "all" || folder === "none" ? null : folder;
 
   const pages = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1;
 
@@ -109,39 +120,89 @@ export function MediaPicker({ name, label, value, onChange, error }: Props) {
               </button>
             </div>
 
-            <ImageUploader onUploaded={choose} />
+            <ImageUploader folderId={uploadFolder} onUploaded={choose} />
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={`${id}-q`} className="text-label font-bold">
-                {m.searchLabel}
-              </label>
-              <TextInput
-                id={`${id}-q`}
-                type="search"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setPage(1);
-                }}
-              />
+            {/* The same folders, usage filter and search as the library (6.11). */}
+            <div role="search" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]">
+              <Field label={m.folders.label} htmlFor={`${id}-folder`}>
+                <Select
+                  id={`${id}-folder`}
+                  value={folder}
+                  onChange={(e) => {
+                    setFolder(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">{m.folders.all}</option>
+                  <option value="none">{m.folders.none}</option>
+                  {result?.folders.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={m.use.label} htmlFor={`${id}-use`}>
+                <Select
+                  id={`${id}-use`}
+                  value={use}
+                  onChange={(e) => {
+                    setUse(e.target.value as MediaUse);
+                    setPage(1);
+                  }}
+                >
+                  {MEDIA_USES.map((value) => (
+                    <option key={value} value={value}>
+                      {m.use[value]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={m.searchLabel} htmlFor={`${id}-q`}>
+                <TextInput
+                  id={`${id}-q`}
+                  type="search"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setPage(1);
+                  }}
+                  onKeyDown={(e) => {
+                    // Never submits the form the picker sits in.
+                    if (e.key === "Enter") e.preventDefault();
+                  }}
+                />
+              </Field>
             </div>
 
             <div aria-busy={loading} aria-live="polite">
               {result && result.items.length === 0 ? (
-                <p className="m-0 text-muted">{q ? m.noResults : m.empty}</p>
+                <p className="m-0 text-muted">{filtered ? m.noResults : m.empty}</p>
               ) : (
                 <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3 p-0">
                   {result?.items.map((item) => (
-                    <li key={item.id}>
+                    <li key={item.id} className="flex flex-col gap-2">
+                      {/* 6.11: a click on the image opens the enlarged view; "בחירה" chooses. */}
                       <button
                         type="button"
-                        onClick={() => choose(item)}
-                        aria-label={m.choose1(item.alt)}
-                        aria-pressed={value?.id === item.id}
-                        className="relative block aspect-square w-full cursor-pointer overflow-hidden border border-line bg-surface aria-pressed:border-[3px] aria-pressed:border-accent"
+                        onClick={() => setViewing(item)}
+                        aria-label={m.details.open(item.alt)}
+                        className={cn(
+                          "relative block aspect-square w-full cursor-zoom-in overflow-hidden border bg-surface",
+                          value?.id === item.id ? "border-[3px] border-accent" : "border-line",
+                        )}
                       >
                         <Image src={item.src} alt="" fill sizes="130px" className="object-contain" />
                       </button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => choose(item)}
+                        aria-label={m.choose1(item.alt)}
+                        aria-pressed={value?.id === item.id}
+                      >
+                        {m.details.choose}
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -162,6 +223,7 @@ export function MediaPicker({ name, label, value, onChange, error }: Props) {
           </div>
         )}
       </dialog>
+      <MediaDetailsDialog item={viewing} onClose={() => setViewing(null)} onChoose={choose} />
     </div>
   );
 }
