@@ -63,7 +63,7 @@ Dec 16, 2026 · @bashy
 | תאריך מלא | עברי ואז לועזי | ה׳ בטבת תשפ״ז · 15.12.2026 |
 | תאריך מקוצר (כרטיסים) | עברי בלבד, בלי שנה אם זו השנה הנוכחית | ה׳ טבת |
 | תאריך בדשבורד | עברי, ואחריו לועזי DD.MM.YYYY ושעה HH:MM | ו׳ בטבת תשפ״ז · 16.12.2026 13:40 |
-| מספר הזמנה | TS- ואז שנה ואז 4 ספרות רצות. המספר נלקח ממונה אטומי במסד (sequence), כך ששתי הזמנות באותו רגע לא מקבלות אותו מספר | TS-2027-0042 |
+| מספר הזמנה | TS- ואז שנה ואז 4 ספרות רצות. המספר נלקח מטבלת מונה במסד (OrderCounter, שורה לכל שנה), שמתעדכנת באופן אטומי בתוך הטרנזקציה של יצירת ההזמנה, כך ששתי הזמנות באותו רגע לא מקבלות אותו מספר. המספור מתחיל מ-0001 בכל שנה | TS-2027-0042 |
 | טלפון | נשמר בספרות בלבד, מוצג עם מקף אחרי הקידומת | 052-1234567 |
 | משך שיעור | דקות שלמות ואז "דק׳" | 42 דק׳ |
 
@@ -695,6 +695,7 @@ Dec 16, 2026 · @bashy
 | --- | --- | --- |
 | כותרת | כן | 2 עד 200 |
 | תאריך השיעור | כן | בורר תאריך לועזי; התאריך העברי מוצג לידו לבדיקה |
+| אחרי השקיעה | — | תיבת סימון; מקדמת את התאריך העברי ביום (סעיף 2.1) |
 | קישור לקול הלשון | כן | כתובת https בדומיין kolhalashon.com; ייחודי |
 | משך בדקות | לא | 1 עד 600 |
 | תיאור קצר | לא | עד 500; משמש בחיפוש |
@@ -722,6 +723,7 @@ Dec 16, 2026 · @bashy
 | slug | כן | אוטומטי, ניתן לעריכה, ייחודי |
 | קטגוריה | כן | קטגוריה מסוג "מאמרים" |
 | תאריך | כן | ברירת מחדל: היום |
+| אחרי השקיעה | — | תיבת סימון; מקדמת את התאריך העברי ביום (סעיף 2.1) |
 | תקציר | לא | עד 300 תווים; אם ריק, נלקחים 200 התווים הראשונים של הגוף |
 | גוף | כן | עורך טקסט, לפחות 50 תווים |
 | סטטוס | כן | טיוטה / מפורסם |
@@ -904,10 +906,10 @@ Category    id, type CategoryType, name, slug, sortOrder Int=0, imageId? -> Medi
 Series      id, name, description?, sortOrder Int=0      // סדרות ספרים בלבד
 
 Shiur       id, title, date DateTime(@db.Date), kolHalashonUrl @unique,
-            durationMin Int?, description String?, featured Bool=false, published Bool=true
+            afterSunset Bool=false, durationMin Int?, description String?, featured Bool=false, published Bool=true
             @@index([date])
 
-Article     id, title, slug @unique, categoryId, date DateTime(@db.Date), excerpt String?,
+Article     id, title, slug @unique, categoryId, date DateTime(@db.Date), afterSunset Bool=false, excerpt String?,
             body Json, coverImageId? -> Media, status ArticleStatus=DRAFT, source ArticleSource=MANUAL,
             sourceEmailFrom String?, seoTitle?, seoDescription?, publishedAt DateTime?
 
@@ -942,10 +944,13 @@ ContactMessage id, name, phone?, email?, body, status InboxStatus=NEW, internalN
 EmailLog    id, kind String, to String, subject, status String, error?, attempts Int, relatedId?
 RateLimit   key @id, count Int, windowStart DateTime      // "ask:{ipHash}", "login:{ipHash}"
 Redirect    fromPath @unique, toPath                      // שינוי slug
+OrderCounter year Int @id, last Int                       // מספר הזמנה, מתחיל מ-0001 בכל שנה
+StatDaily   id, date @db.Date, kind String, key String, count Int=0
+            @@unique([date, kind, key])                    // kind: page | shiur_click | download
 
 SiteSettings (רשומה יחידה, id=1): phone, whatsapp, email, address, hours, foundedYear,
             allBooksImageId?, notifyOrders String[], notifyQuestions String[], notifyContact String[],
-            rabbiEmail?, articleSenders String[], articleAutoPublish Bool=false,
+            rabbiEmail?, rabbiDirectQuestions Bool=false, articleSenders String[], articleAutoPublish Bool=false,
             lowStockThreshold Int=3, pdfMaxDownloads Int=3, pdfValidDays Int=30,
             a11yCoordinatorName?, a11yPhone?, a11yEmail?
 HomePage    (id=1): heroEyebrow, heroTitle, heroName, heroText, heroImageId?, heroBgImageId?,
