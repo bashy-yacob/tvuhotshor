@@ -23,3 +23,5 @@ next-env.d.ts
 /src/generated/
 # screenshots (kept locally, per task)
 /screenshots/
+# PDF stamp test output (task 0.6), never committed
+/pdf-test-output/
