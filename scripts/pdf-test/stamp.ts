@@ -26,7 +26,7 @@ const GRAY = rgb(0.5, 0.5, 0.5);
 const BOTTOM = 14; // distance of the baseline from the bottom edge, in points
 const LIMIT_MS = 10_000; // Netlify free plan, per function
 // The spec separator is "·" (U+00B7), but Assistant (and the other project fonts) has no glyph
-// for it. Until that is decided, the painted line uses "•" (U+2022); the metadata keeps "·".
+// for it, so the painted line uses "•" (U+2022) and the metadata keeps "·" (decided after 0.6).
 const PAINTED_SEPARATOR = " • ";
 
 function arg(name: string, fallback: string): string {
